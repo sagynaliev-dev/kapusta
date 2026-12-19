@@ -1,0 +1,576 @@
+$ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+.screen {
+    padding-bottom: calc(120px + env(safe-area-inset-bottom));
+}
+
+.topBar {
+    display: flex;
+    justify-content: flex-end;
+    padding: calc(var(--tg-content-safe-area-inset-top, 0px) + 8px)
+        var(--side-padding) 0;
+}
+
+.demoButton {
+    position: relative;
+    overflow: hidden;
+    border: 0;
+    border-radius: 100px;
+    padding: 6px 12px;
+    background: var(--tertiary-fill-background);
+    color: var(--tg-theme-hint-color);
+    font: inherit;
+    font-size: 13px;
+}
+
+.muted {
+    color: var(--tg-theme-subtitle-text-color);
+}
+
+.warn {
+    color: #dc8a14;
+}
+
+.link {
+    color: var(--tg-theme-accent-text-color);
+}
+
+/* Главная цифра */
+.hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 20px var(--side-padding) 24px;
+    text-align: center;
+}
+
+.heroValue {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    color: var(--tg-theme-text-color);
+    font-size: 56px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+
+    &.warn {
+        color: #dc8a14;
+    }
+}
+
+.heroCurrency {
+    font-size: 34px;
+    font-weight: 600;
+    opacity: 0.5;
+}
+
+/* Баннер ритуала */
+.ritual {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 12px var(--side-padding) 0;
+    border-radius: 20px;
+    padding: 16px;
+    background: var(--tg-theme-section-bg-color);
+    color: var(--tg-theme-text-color);
+
+    > :last-child {
+        margin-top: 8px;
+    }
+}
+
+/* Бюджеты */
+.bar {
+    display: block;
+    overflow: hidden;
+    width: 100%;
+    max-width: 160px;
+    height: 4px;
+    margin-top: 6px;
+    border-radius: 2px;
+    background: var(--tertiary-fill-background);
+}
+
+.barFill {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 2px;
+    background: var(--tg-theme-button-color);
+    transform-origin: left center;
+    transition: transform 0.3s $ease-out;
+
+    &.barMinus {
+        background: #dc8a14;
+    }
+}
+
+.endAmount {
+    font-variant-numeric: tabular-nums;
+
+    // Ячейка капитализирует подпись; здесь строки читаются как одна фраза.
+    * ::first-letter {
+        text-transform: none;
+    }
+}
+
+.check {
+    display: flex;
+    color: var(--tg-theme-accent-text-color);
+
+    svg {
+        width: 24px;
+        height: 24px;
+
+        path {
+            fill: currentcolor;
+        }
+    }
+}
+
+.stub {
+    display: flex;
+    justify-content: center;
+    padding: 120px var(--side-padding);
+    color: var(--tg-theme-hint-color);
+}
+
+/* Нижняя панель: TabBar + круглая кнопка «＋» */
+.dock {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 10;
+    height: calc(110px + env(safe-area-inset-bottom));
+    pointer-events: none;
+}
+
+.tabbarWrap {
+    position: absolute;
+    inset: 0 72px 0 0;
+    pointer-events: auto;
+
+    > * {
+        :global(body.apple) & {
+            right: 8px;
+        }
+
+        :global(body.material) & {
+            right: 8px;
+            width: auto;
+        }
+    }
+}
+
+.plus {
+    position: absolute;
+    right: 21px;
+    bottom: var(--bottom-clearance, 21px);
+    overflow: hidden;
+    width: 64px;
+    height: 64px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--tg-theme-button-color);
+    box-shadow: 0 4px 16px rgb(0 0 0 / 15%);
+    pointer-events: auto;
+    transition: transform 0.2s $ease-out;
+
+    &:active {
+        transform: scale(0.94);
+    }
+}
+
+.plusIcon {
+    position: absolute;
+    inset: 0;
+
+    &::before,
+    &::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 24px;
+        height: 3px;
+        border-radius: 2px;
+        background: var(--tg-theme-button-text-color);
+        transform: translate(-50%, -50%);
+    }
+
+    &::after {
+        transform: translate(-50%, -50%) rotate(90deg);
+    }
+}
+
+/* Лист траты */
+.sheet {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+    color: var(--tg-theme-text-color);
+}
+
+.amountBlock {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 8px var(--side-padding) 12px;
+}
+
+.amountRow {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+}
+
+.amountInput {
+    min-width: 0;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--tg-theme-text-color);
+    font: inherit;
+    font-size: 52px;
+    font-weight: 700;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    outline: none;
+    caret-color: var(--tg-theme-button-color);
+
+    &::placeholder {
+        color: var(--tg-theme-hint-color);
+    }
+}
+
+.amountCurrency {
+    font-size: 32px;
+    font-weight: 600;
+    opacity: 0.5;
+}
+
+.segment {
+    width: 160px;
+    margin-top: 4px;
+}
+
+.sheetLabel {
+    padding: 16px var(--side-padding) 8px;
+    color: var(--tg-theme-section-header-text-color);
+}
+
+.chips {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 0 var(--side-padding);
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+.chip {
+    position: relative;
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: flex-start;
+    overflow: hidden;
+    border: 1.5px solid transparent;
+    border-radius: 14px;
+    padding: 8px 12px;
+    background: var(--tertiary-fill-background);
+    color: var(--tg-theme-text-color);
+    font: inherit;
+    text-align: left;
+    transition:
+        border-color 0.2s ease,
+        background-color 0.2s ease;
+}
+
+.chipActive {
+    border-color: var(--tg-theme-button-color);
+    background: rgb(from var(--tg-theme-button-color) r g b / 12%);
+}
+
+.chipTitle {
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.chipCaption {
+    color: var(--tg-theme-hint-color);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+.hint {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 16px var(--side-padding) 0;
+    border-radius: 16px;
+    padding: 12px 14px;
+    background: var(--tertiary-fill-background);
+}
+
+.hint_ok {
+    color: var(--tg-theme-text-color);
+}
+
+.hint_warn {
+    background: rgb(232 161 58 / 14%);
+    color: var(--tg-theme-text-color);
+}
+
+.hint_info {
+    color: var(--tg-theme-text-color);
+}
+
+.hintActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.comment {
+    padding: 16px var(--side-padding) 0;
+}
+
+.submit {
+    padding: 16px var(--side-padding) 0;
+}
+
+.chipTag {
+    margin-left: 6px;
+    border-radius: 6px;
+    padding: 1px 6px;
+    background: rgb(from var(--tg-theme-destructive-text-color) r g b / 14%);
+    color: var(--tg-theme-destructive-text-color);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: lowercase;
+    vertical-align: 2px;
+}
+
+.fundsToggle {
+    margin: 16px var(--side-padding) 0;
+    overflow: hidden;
+    border-radius: 14px;
+    background: var(--tertiary-fill-background);
+}
+
+.chevron {
+    display: flex;
+    transition: transform 0.2s $ease-out;
+}
+
+.chevronOpen {
+    transform: rotate(90deg);
+}
+
+.fundChips {
+    padding-top: 10px;
+}
+
+.hint_idle {
+    color: var(--tg-theme-hint-color);
+}
+
+.screenHead {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px var(--side-padding) 8px;
+    color: var(--tg-theme-text-color);
+}
+
+.empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 96px var(--side-padding);
+    color: var(--tg-theme-text-color);
+    text-align: center;
+}
+
+.barWide {
+    max-width: none;
+}
+
+.cushion {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: calc(100% - 2 * var(--side-padding));
+    margin: 8px var(--side-padding) 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 20px;
+    padding: 16px;
+    background: var(--tg-theme-section-bg-color);
+    color: var(--tg-theme-text-color);
+    font: inherit;
+    text-align: left;
+}
+
+.cushionTop {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.goalDesc {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 2px;
+}
+
+.goalRow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    > :first-child {
+        flex: 1;
+        margin-top: 0;
+    }
+}
+
+.goalSum {
+    flex: none;
+    font-variant-numeric: tabular-nums;
+}
+
+.detailBar {
+    width: 100%;
+    max-width: 240px;
+    margin: 4px 0;
+}
+
+.multiline {
+    display: block;
+    white-space: normal;
+}
+
+// Подпись ячейки обрезается до одной строки (line-clamp: 1). Для строк
+// с важным хвостом («не хватает 20 000 ₸») снимаем ограничение.
+:global(div):has(> div > .multiline) {
+    -webkit-line-clamp: unset;
+    line-clamp: unset;
+}
+
+.stubSmall {
+    padding: 8px var(--side-padding);
+    color: var(--tg-theme-hint-color);
+    text-align: center;
+}
+
+.filter {
+    padding: 4px var(--side-padding) 4px;
+}
+
+.income {
+    color: #34a853;
+}
+
+.steps {
+    display: flex;
+    gap: 6px;
+    padding: 0 var(--side-padding) 8px;
+}
+
+.stepDot {
+    flex: 1;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--tertiary-fill-background);
+    transition: background-color 0.2s ease;
+}
+
+.stepDotOn {
+    background: var(--tg-theme-button-color);
+}
+
+.stepLead {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px var(--side-padding) 4px;
+    color: var(--tg-theme-text-color);
+}
+
+.stepActions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px var(--side-padding) 0;
+}
+
+.reserve {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    width: calc(100% - 2 * var(--side-padding));
+    margin: 4px var(--side-padding) 8px;
+    border: 0;
+    border-radius: 14px;
+    padding: 12px 14px;
+    background: var(--tg-theme-section-bg-color);
+    color: var(--tg-theme-text-color);
+    font: inherit;
+    text-align: left;
+    transition: transform 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+
+    &:active {
+        transform: scale(0.98);
+    }
+}
+
+// Настройки: поле суммы прямо в строке.
+.settingsInput {
+    width: 9ch;
+    border: 0;
+    border-radius: 8px;
+    padding: 4px 8px;
+    background: var(--tertiary-fill-background);
+    color: var(--tg-theme-text-color);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    outline: none;
+}
+
+.gearButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    margin-right: auto;
+    border: 0;
+    border-radius: 100px;
+    padding: 0;
+    background: var(--tertiary-fill-background);
+    color: var(--tg-theme-hint-color);
+
+    svg {
+        width: 20px;
+        height: 20px;
+    }
+}

@@ -1,0 +1,361 @@
+import { useState } from "react"
+
+import Page from "../../components/Page"
+import TabBar from "../../components/TabBar"
+import ModalView from "../../components/ModalView"
+import Tappable from "../../components/Tappable"
+import { useSnackbar } from "../../components/Snackbar"
+import useModal from "../../hooks/useModal"
+import { SettingsButton } from "../../lib/twa"
+
+import ChartlineIcon from "../../icons/tabbar/Chartline.svg?react"
+import WalletIcon from "../../icons/tabbar/Wallet.svg?react"
+import ClockIcon from "../../icons/tabbar/Clock.svg?react"
+import CalendarIcon from "./icons/Calendar.svg?react"
+import GearIcon from "./icons/Gear.svg?react"
+
+import Pulse from "./Pulse"
+import History from "./History"
+import Funds from "./Funds"
+import FundDetail from "./FundDetail"
+import Ahead from "./Ahead"
+import Ritual from "./Ritual"
+import Spend from "./Spend"
+import DemoStates from "./DemoStates"
+import Settings from "./Settings"
+import { PRESETS, FREE_ID, initialFunds, initialDreams } from "./data"
+import Text from "../../components/Text"
+import { RegularButton } from "../../components/Button"
+import { StoreProvider, useStore } from "./store/StoreContext"
+import { applySpend } from "./spendHint"
+import { fmt } from "./money"
+import { t } from "./texts"
+
+import * as styles from "./Kapusta.module.scss"
+
+const TABS = [
+    { id: "pulse", label: t("tabPulse"), icon: <ChartlineIcon /> },
+    { id: "history", label: t("tabHistory"), icon: <ClockIcon /> },
+    { id: "funds", label: t("tabTreasury"), icon: <WalletIcon /> },
+    { id: "ahead", label: t("tabAhead"), icon: <CalendarIcon /> },
+]
+
+const load = (preset) => ({
+    ...preset,
+    budgets: preset.budgets.map((b) => ({ ...b })),
+    spends: [...preset.spends],
+})
+
+const DEMO = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("demo") === "1"
+
+export default function Kapusta() {
+    return (
+        <StoreProvider>
+            <KapustaApp />
+        </StoreProvider>
+    )
+}
+
+function KapustaApp() {
+    const snackbar = useSnackbar()
+    const store = useStore()
+    const { modals, handlers } = useModal({ spend: false, demo: false, fund: false, ritual: false, settings: false })
+    const [ritualStep, setRitualStep] = useState(0)
+    const [openFund, setOpenFund] = useState(null)
+    const [tab, setTab] = useState(0)
+    const [presetId, setPresetId] = useState("now")
+    // Песочница демо-состояний (?demo=1): живёт только в памяти, стор не трогает.
+    const [sandbox, setSandbox] = useState(null)
+    const [spendSource, setSpendSource] = useState(null)
+    // Категория по умолчанию: последняя, куда записывал (в прототипе старт с Мелочей).
+    const [lastBudget, setLastBudget] = useState(FREE_ID)
+
+    const data = sandbox ? sandbox.data : store.data
+    const funds = sandbox ? sandbox.funds : store.funds
+    const settings = store.state.settings
+
+    const choosePreset = (id) => {
+        setPresetId(id)
+        setSandbox(id === "now" ? null : { data: load(PRESETS.find((p) => p.id === id)), funds: initialFunds() })
+        setRitualStep(0)
+        handlers.demo.close()
+    }
+
+    const openSpend = (source) => {
+        setSpendSource(source ?? { type: "budget", id: lastBudget })
+        handlers.spend.open()
+    }
+
+    const record = ({ amount, source, mode, comment, currency, rawAmount, rate }) => {
+        const next = applySpend({ budgets: data.budgets, funds, amount, source, mode })
+        if (source.type === "budget") setLastBudget(source.id)
+        handlers.spend.close()
+
+        if (sandbox) {
+            const prev = sandbox
+            const title =
+                comment ||
+                (source.type === "budget"
+                    ? data.budgets.find((b) => b.id === source.id).name
+                    : funds.find((f) => f.id === source.id).name)
+            setSandbox({
+                data: {
+                    ...data,
+                    budgets: next.budgets,
+                    spends: [
+                        { id: `n${Date.now()}`, title, source, amount, covered: next.covered ?? 0, day: "today" },
+                        ...data.spends,
+                    ],
+                },
+                funds: next.funds,
+            })
+            snackbar.show({
+                title: next.toast,
+                type: "success",
+                duration: 5000,
+                action: { label: t("toastUndo"), onClick: () => setSandbox(prev) },
+            })
+            return
+        }
+
+        const id = store.addTransaction({
+            amountKzt: amount,
+            amount: rawAmount,
+            currency,
+            rate,
+            budgetId: source.type === "budget" ? source.id : undefined,
+            fundId: source.type === "fund" ? source.id : undefined,
+            note: comment,
+            covered: next.covered ?? 0,
+        })
+        snackbar.show({
+            title: next.toast,
+            type: "success",
+            duration: 5000,
+            action: { label: t("toastUndo"), onClick: () => store.deleteTransaction(id) },
+        })
+    }
+
+    const coverFromFree = (budget) => {
+        const deficit = -budget.left
+        if (sandbox) {
+            setSandbox({
+                ...sandbox,
+                data: {
+                    ...data,
+                    budgets: data.budgets.map((b) => {
+                        if (b.id === budget.id) return { ...b, left: 0 }
+                        if (b.id === FREE_ID) return { ...b, left: b.left - deficit }
+                        return b
+                    }),
+                },
+            })
+        } else {
+            store.addCover(budget.id, deficit)
+        }
+        snackbar.show({ title: t("coverToast", { amount: fmt(deficit) }) })
+    }
+
+    const finishRitual = ({ extra, leftover, target, income, toReserve, toSavings }) => {
+        if (sandbox) {
+            const extraById = Object.fromEntries(extra.map((e) => [e.fundId, e.amount]))
+            setSandbox({
+                data: { ...data, ritual: false },
+                funds: funds.map((f) => {
+                    let balance = f.balance + (f.startsIn ? 0 : f.contribution) + (extraById[f.id] ?? 0)
+                    if (target === f.id) balance += leftover
+                    return { ...f, balance }
+                }),
+            })
+        } else {
+            const extraById = Object.fromEntries(extra.map((e) => [e.fundId, e.amount]))
+            const contributions = funds
+                .map((f) => ({
+                    fundId: f.id,
+                    amountKzt: (f.startsIn ? 0 : f.contribution) + (extraById[f.id] ?? 0) + (target === f.id ? leftover : 0),
+                }))
+                .filter((c) => c.amountKzt > 0)
+            store.completeRitual({
+                income,
+                toReserve,
+                toSavings,
+                leftoverChoice: target,
+                contributions,
+                summary: { leftover, extra },
+            })
+        }
+        setRitualStep(0)
+        handlers.ritual.close()
+        const life = store.ritual.budgets.reduce((s, b) => s + b.plan, 0)
+        snackbar.show({
+            title: t("ritualDoneToast", { amount: fmt(life), payday: store.ritual.nextPayday }),
+            type: "success",
+        })
+    }
+
+    const notYet = (what) => () =>
+        snackbar.show({ title: t("notYetToast", { what }) })
+
+    // С API до первого ответа сервера — состояние загрузки, без мок-цифр.
+    if (!store.ready) {
+        return (
+            <Page mode="secondary">
+                <div className={styles.screen}>
+                    <div className={styles.screenHead}>
+                        <Text apple={{ variant: "title1", weight: "bold" }} material={{ variant: "title1", weight: "medium" }}>
+                            {store.syncError ? t("loadErrorText") : t("loadingText")}
+                        </Text>
+                    </div>
+                    {store.syncError && (
+                        <div className={styles.submit}>
+                            <RegularButton variant="filled" label={t("loadRetry")} isFill onClick={store.retry} />
+                        </div>
+                    )}
+                </div>
+            </Page>
+        )
+    }
+
+    return (
+        <Page mode="secondary">
+            <SettingsButton onClick={handlers.settings.open} />
+            <div className={styles.topBar}>
+                {TABS[tab].id === "pulse" && (
+                    <Tappable
+                        as="button"
+                        type="button"
+                        aria-label={t("settingsAria")}
+                        className={styles.gearButton}
+                        onClick={handlers.settings.open}
+                    >
+                        <GearIcon />
+                    </Tappable>
+                )}
+                {DEMO && (
+                    <Tappable
+                        as="button"
+                        type="button"
+                        className={styles.demoButton}
+                        onClick={handlers.demo.open}
+                    >
+                        {t("demoButton")}
+                    </Tappable>
+                )}
+            </div>
+
+            {TABS[tab].id === "pulse" && (
+                <Pulse
+                    data={data}
+                    onBudget={(b) => openSpend({ type: "budget", id: b.id })}
+                    onRitual={handlers.ritual.open}
+                    ritualStep={ritualStep}
+                    onCover={coverFromFree}
+                />
+            )}
+            {TABS[tab].id === "history" && (
+                <History
+                    data={data}
+                    funds={funds}
+                    onSpend={() => snackbar.show({ title: t("editSoonToast") })}
+                    onPrevious={notYet(t("previousHalves"))}
+                />
+            )}
+            {TABS[tab].id === "funds" && (
+                <Funds
+                    funds={funds}
+                    dreams={sandbox ? initialDreams() : store.state.dreams}
+                    period={data.period}
+                    onOpen={(f) => {
+                        setOpenFund(f.id)
+                        handlers.fund.open()
+                    }}
+                />
+            )}
+            {TABS[tab].id === "ahead" && <Ahead funds={funds} period={data.period} tabLabel={TABS[tab].label} />}
+
+            <div className={styles.dock}>
+                <div className={styles.tabbarWrap}>
+                    <TabBar tabs={TABS} onChange={setTab} />
+                </div>
+                <Tappable
+                    as="button"
+                    type="button"
+                    aria-label={t("plusAria")}
+                    className={styles.plus}
+                    onClick={() => openSpend()}
+                >
+                    <span className={styles.plusIcon} />
+                </Tappable>
+            </div>
+
+            <ModalView isOpen={modals.spend} onClose={handlers.spend.close}>
+                {modals.spend && (
+                    <Spend
+                        budgets={data.budgets}
+                        funds={funds}
+                        period={data.period}
+                        rate={settings.rate}
+                        initialSource={spendSource}
+                        onClose={handlers.spend.close}
+                        onRecord={record}
+                    />
+                )}
+            </ModalView>
+
+            <ModalView isOpen={modals.fund} onClose={handlers.fund.close}>
+                {openFund && (
+                    <FundDetail
+                        fund={funds.find((f) => f.id === openFund)}
+                        onClose={handlers.fund.close}
+                        onSpend={(f) => {
+                            handlers.fund.close()
+                            openSpend({ type: "fund", id: f.id })
+                        }}
+                    />
+                )}
+            </ModalView>
+
+            <ModalView isOpen={modals.ritual} onClose={handlers.ritual.close}>
+                {modals.ritual && (
+                    <Ritual
+                        step={ritualStep}
+                        setStep={setRitualStep}
+                        budgets={store.ritual.budgets}
+                        funds={funds}
+                        period={data.period}
+                        ctx={store.ritual}
+                        feed={store.feed}
+                        onClose={handlers.ritual.close}
+                        onNotYet={() => {
+                            handlers.ritual.close()
+                            snackbar.show({ title: t("ritualDelayedToast") })
+                        }}
+                        onFinish={finishRitual}
+                    />
+                )}
+            </ModalView>
+
+            <ModalView isOpen={modals.settings} onClose={handlers.settings.close}>
+                {modals.settings && (
+                    <Settings
+                        settings={settings}
+                        onChange={store.saveSettings}
+                        onExportJson={() => { store.exportJson(); snackbar.show({ title: t("exportDone") }) }}
+                        onExportCsv={() => { store.exportCsv(); snackbar.show({ title: t("exportDone") }) }}
+                        onSaved={() => snackbar.show({ title: t("settingsSavedToast"), type: "success" })}
+                        onClose={handlers.settings.close}
+                    />
+                )}
+            </ModalView>
+
+            <ModalView isOpen={DEMO && modals.demo} onClose={handlers.demo.close}>
+                <DemoStates
+                    presets={PRESETS}
+                    activeId={presetId}
+                    onPick={choosePreset}
+                    onClose={handlers.demo.close}
+                />
+            </ModalView>
+        </Page>
+    )
+}

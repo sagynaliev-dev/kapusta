@@ -1,0 +1,58 @@
+.section {
+    margin-bottom: 24px;
+}
+
+.canvas {
+    margin: 0 var(--side-padding);
+    border-radius: 20px;
+    background: var(--tg-theme-section-bg-color);
+}
+
+.plain {
+    background: none;
+}
+
+// Scroll box for the large-title handover: the bar pins to its top while the
+// expanded title scrolls past it. Sized to the bar plus the expanded title and
+// a strip of content, so the sample sits at the scale of its neighbours.
+.scroller {
+    --appbar-inset-top: 0px;
+    --page-background: var(--tg-theme-section-bg-color);
+
+    isolation: isolate;
+    height: 200px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.filler {
+    height: 400px;
+    padding: 0 16px;
+}
+
+// Colored backdrop so the overlay variant's translucent glass and white
+// glyphs read the way they would over real content.
+.over {
+    background: linear-gradient(120deg, #6a11cb 0%, #2575fc 100%);
+}
+
+.edgeFiller {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px 16px 16px;
+}
+
+.edgeRow {
+    display: flex;
+    align-items: center;
+    height: 44px;
+    padding: 0 16px;
+    border-radius: 12px;
+    color: var(--tg-theme-button-text-color);
+    background: var(--tg-theme-button-color);
+
+    &:nth-child(even) {
+        background: #ff3b30;
+    }
+}
