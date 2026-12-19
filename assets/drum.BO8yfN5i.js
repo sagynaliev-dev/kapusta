@@ -1,0 +1,1 @@
+var e=1e3;function t(t,n,r=`vertical`){let i=t/n;if(Math.abs(i)>=Math.PI/2)return null;let a=(n*Math.sin(i)-t).toFixed(2),o=(n*(Math.cos(i)-1)).toFixed(2),s=(i*180/Math.PI).toFixed(2);return r===`horizontal`?`perspective(${e}px) translateX(${a}px) translateZ(${o}px) rotateY(${s}deg)`:`perspective(${e}px) translateY(${a}px) translateZ(${o}px) rotateX(${-s}deg)`}export{t};

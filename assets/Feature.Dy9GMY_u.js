@@ -1,0 +1,1 @@
+var e=class{constructor(e){this.isMounted=!1,this.node=e}update(){}};export{e as t};

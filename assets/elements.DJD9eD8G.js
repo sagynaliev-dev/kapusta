@@ -1,0 +1,1 @@
+import{t as e}from"./motion.k9bH3o20.js";function t(t,n){return e(t,n)}var n=t(`button`),r=t(`div`),i=t(`span`);export{r as n,i as r,n as t};
