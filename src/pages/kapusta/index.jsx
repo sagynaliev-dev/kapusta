@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import cx from "clsx"
 
 import Page from "../../components/Page"
@@ -7,7 +7,7 @@ import ModalView from "../../components/ModalView"
 import Tappable from "../../components/Tappable"
 import { useSnackbar } from "../../components/Snackbar"
 import useModal from "../../hooks/useModal"
-import { SettingsButton } from "../../lib/twa"
+import { SettingsButton, BackButton } from "../../lib/twa"
 import getUser from "../../lib/twa/getUser"
 import { lockVerticalSwipes } from "../../lib/twa/verticalSwipes"
 
@@ -93,19 +93,31 @@ function KapustaApp() {
         handlers.demo.close()
     }
 
+    // «Новая трата» — отдельный экран с «Назад» Telegram. Экран смонтирован всегда (уехал вправо),
+    // чтобы фокус в поле суммы ставился прямо в тапе по «+»: иначе iOS не открывает клавиатуру.
+    const spendInputRef = useRef(null)
+    const [spendScreen, setSpendScreen] = useState(false)
+    const closeSpend = () => {
+        spendInputRef.current?.blur()
+        setSpendScreen(false)
+    }
     const openSpend = (source) => {
-        // iOS открывает клавиатуру только из жеста: фокусируем прокси-поле прямо в обработчике тапа,
-        // а лист потом переводит фокус в поле суммы — клавиатура остаётся открытой.
-        const proxy = document.getElementById("kapusta-focus-proxy")
-        proxy?.focus({ preventScroll: true })
+        if (source?.type === "fund") {
+            // трата из фонда — полная версия листа с выбором фонда
+            setSpendSource(source)
+            handlers.spend.open()
+            return
+        }
+        spendInputRef.current?.focus({ preventScroll: true })
         setSpendSource(source ?? { type: "budget", id: lastBudget })
-        handlers.spend.open()
+        setSpendScreen(true)
     }
 
     const record = ({ amount, source, mode, comment, currency, rawAmount, rate }) => {
         const next = applySpend({ budgets: data.budgets, funds, amount, source, mode })
         if (source.type === "budget") setLastBudget(source.id)
         handlers.spend.close()
+        closeSpend()
 
         if (sandbox) {
             const prev = sandbox
@@ -233,9 +245,8 @@ function KapustaApp() {
     }
 
     return (
-        <Page mode="secondary" headerColor={TABS[tab].id === "pulse" ? "1a1b1b" : undefined}>
+        <Page mode="secondary" headerColor={TABS[tab].id === "pulse" && !spendScreen ? "1a1b1b" : undefined}>
             <SettingsButton onClick={handlers.settings.open} />
-            <input id="kapusta-focus-proxy" className={styles.focusProxy} inputMode="numeric" tabIndex={-1} aria-hidden />
             {TABS[tab].id !== "pulse" && DEMO && (
                 <div className={styles.topBar}>
                     <Tappable
@@ -312,27 +323,29 @@ function KapustaApp() {
                 </Tappable>
             </div>
 
+            <div className={cx(styles.spendScreen, spendScreen && styles.spendScreenOpen)} aria-hidden={!spendScreen}>
+                <Spend
+                    open={spendScreen}
+                    inputRef={spendInputRef}
+                    budgets={data.budgets}
+                    period={data.period}
+                    initialSource={spendSource}
+                    onRecord={record}
+                />
+            </div>
+            {spendScreen && <BackButton onClick={closeSpend} />}
+
             <ModalView isOpen={modals.spend} onClose={handlers.spend.close}>
                 {modals.spend && (
-                    spendSource?.type === "fund" ? (
-                        <SpendFull
-                            budgets={data.budgets}
-                            funds={funds}
-                            period={data.period}
-                            rate={settings.rate}
-                            initialSource={spendSource}
-                            onClose={handlers.spend.close}
-                            onRecord={record}
-                        />
-                    ) : (
-                        <Spend
-                            budgets={data.budgets}
-                            period={data.period}
-                            initialSource={spendSource}
-                            onClose={handlers.spend.close}
-                            onRecord={record}
-                        />
-                    )
+                    <SpendFull
+                        budgets={data.budgets}
+                        funds={funds}
+                        period={data.period}
+                        rate={settings.rate}
+                        initialSource={spendSource}
+                        onClose={handlers.spend.close}
+                        onRecord={record}
+                    />
                 )}
             </ModalView>
 

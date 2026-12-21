@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import PropTypes from "prop-types"
 import cx from "clsx"
 import { Calligraph } from "calligraph"
@@ -21,16 +21,20 @@ const loadFeatures = () => import("../../components/MotionProvider/features").th
 // Лист «Новая трата» по макету Figma (22.12.2026): сумма → заметка → «Записать».
 // Выбор «на что», валюта и кейс «не хватает» пока не показываем (решение 22.12.2026) —
 // полная версия лежит в SpendFull.jsx. Трата пишется в последний бюджет (по умолчанию Свободно).
-export default function Spend({ budgets, period, initialSource, onClose, onRecord }) {
+export default function Spend({ open, inputRef, budgets, period, initialSource, onRecord }) {
     const [raw, setRaw] = useState("")
     const [comment, setComment] = useState("")
     const [focused, setFocused] = useState(false)
-    const inputRef = useRef(null)
 
-    // Клавиатура сразу: фокус в поле суммы при открытии (на iOS его «передаёт» прокси-поле из index.jsx).
+    // Экран живёт смонтированным; при закрытии сбрасываем ввод. Фокус ставит index.jsx прямо в тапе по «+»,
+    // здесь — подстраховка для десктопа.
     useEffect(() => {
-        inputRef.current?.focus({ preventScroll: true })
-    }, [])
+        if (open) inputRef.current?.focus({ preventScroll: true })
+        else {
+            setRaw("")
+            setComment("")
+        }
+    }, [open, inputRef])
 
     const amount = Number(raw) || 0
     const sourceId = initialSource?.type === "budget" ? initialSource.id : FREE_ID
@@ -64,11 +68,6 @@ export default function Spend({ budgets, period, initialSource, onClose, onRecor
         <div className={styles.spend}>
             <div className={styles.spendHead}>
                 <div className={styles.spendTitle}>{t("sheetTitle")}</div>
-                <Tappable as="button" type="button" aria-label={t("closeAria")} className={styles.spendClose} onClick={onClose}>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-                        <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-                    </svg>
-                </Tappable>
             </div>
 
             <div className={styles.spendAmountZone}>
@@ -116,9 +115,10 @@ export default function Spend({ budgets, period, initialSource, onClose, onRecor
 }
 
 Spend.propTypes = {
+    open: PropTypes.bool,
+    inputRef: PropTypes.shape({ current: PropTypes.any }).isRequired,
     budgets: PropTypes.array.isRequired,
     period: PropTypes.object.isRequired,
     initialSource: PropTypes.object,
-    onClose: PropTypes.func.isRequired,
     onRecord: PropTypes.func.isRequired,
 }
