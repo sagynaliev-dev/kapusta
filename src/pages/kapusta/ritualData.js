@@ -19,6 +19,16 @@ export function splitExtra(extra, funds) {
     return out
 }
 
+// Остаток выплаты → два счёта. Сколько нужно в Отложенное, задаёт план: выплата − жизнь − взносы.
+// Пришло меньше — сначала наполняем Отложенное (платежи), урезаются Накопления.
+// Суммой платежей половины не ограничиваем: 15-го сюда же докладываем недостающее на них.
+export function splitReserve({ income, expected, life, contributions, extra }) {
+    const reserve = Math.max(0, income - life)
+    const planned = Math.max(0, expected - life - contributions)
+    const toSavings = Math.min(Math.max(0, reserve - planned), contributions + extra)
+    return { reserve, toSavings, toReserve: reserve - toSavings }
+}
+
 // Текст для чата с Claude (А9, шаг 5).
 export function claudeSummary({ income, life, reserve, savings, budgets, prev, leftover }) {
     const lines = [

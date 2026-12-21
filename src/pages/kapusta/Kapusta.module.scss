@@ -693,39 +693,6 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     color: #34c759;
 }
 
-.steps {
-    display: flex;
-    gap: 6px;
-    padding: 0 var(--side-padding) 8px;
-}
-
-.stepDot {
-    flex: 1;
-    height: 4px;
-    border-radius: 2px;
-    background: var(--tertiary-fill-background);
-    transition: background-color 0.2s ease;
-}
-
-.stepDotOn {
-    background: var(--tg-theme-button-color);
-}
-
-.stepLead {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 12px var(--side-padding) 4px;
-    color: var(--tg-theme-text-color);
-}
-
-.stepActions {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 16px var(--side-padding) 0;
-}
-
 .reserve {
     display: flex;
     flex-direction: column;
@@ -823,21 +790,6 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     font-size: 17px;
     font-weight: 600;
     line-height: 22px;
-}
-
-.spendClose {
-    position: relative;
-    overflow: hidden;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    border: 0;
-    border-radius: 50%;
-    padding: 0;
-    background: rgba(120, 120, 128, 0.12);
-    color: #3c3c43;
 }
 
 /* от шапки до поля заметки 325 px, сумма начинается через 139 px — как в макете */
@@ -952,4 +904,241 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     font: inherit;
     font-size: 17px;
     font-weight: 500;
+}
+
+/* Ритуал (макет Figma 22.12.2026, шаги 1–4): экран выезжает как «Новая трата» (.spendScreen) */
+.slideScreen {
+    transform: none;
+    transition: none;
+    pointer-events: auto;
+}
+
+.ritualScreen {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding-top: calc(var(--kap-top) + 16px);
+    color: #000;
+}
+
+.ritualHead {
+    position: relative;
+    display: flex;
+    flex: none;
+    justify-content: flex-end;
+    align-items: center;
+    height: 44px;
+    padding: 0 16px;
+}
+
+.ritualClose {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    padding: 0;
+    background: rgb(255 255 255 / 65%);
+    box-shadow: 0 8px 40px rgb(0 0 0 / 12%);
+    color: #000;
+}
+
+.ritualProgress {
+    display: flex;
+    flex: none;
+    gap: 4px;
+    padding: 26px 16px 20px;
+
+    > span {
+        flex: 1;
+        height: 4px;
+        border-radius: 2px;
+        background: rgb(120 120 128 / 20%);
+        transition: background-color 0.2s ease;
+    }
+
+    > .ritualProgressOn {
+        background: #008bff;
+    }
+}
+
+/* Кнопка — последняя в прокрутке: на коротких шагах прижата к низу, на длинном идёт за списком */
+.ritualBody {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 16px max(20px, var(--tg-safe-area-inset-bottom, 0px), env(safe-area-inset-bottom));
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+
+    > * {
+        flex: none;
+    }
+}
+
+.ritualActions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 24px;
+
+    > .spendSubmit {
+        margin-top: 0;
+    }
+}
+
+.ritualCenter {
+    position: absolute;
+    top: 50%;
+    right: 16px;
+    left: 16px;
+    transform: translateY(-50%);
+}
+
+.ritualAmount {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 0;
+    text-align: center;
+}
+
+.ritualNote {
+    color: rgb(60 60 67 / 60%);
+    font-size: 15px;
+    line-height: 20px;
+    letter-spacing: -0.23px;
+    white-space: pre-line;
+}
+
+.ritualValue {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    margin: 8px 0;
+    font-family: var(--rounded-stack);
+    font-size: 56px;
+    font-weight: 700;
+    letter-spacing: -1.12px;
+    line-height: 61.6px;
+    font-variant-numeric: lining-nums tabular-nums;
+    white-space: nowrap;
+}
+
+.ritualCurrency {
+    font-size: 34px;
+    font-weight: 600;
+    opacity: 0.5;
+}
+
+.ritualLead {
+    padding: 24px 0 20px;
+}
+
+.ritualLeadTitle {
+    margin-bottom: 4px;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 28px;
+}
+
+.ritualSection + .ritualSection {
+    margin-top: 16px;
+}
+
+.ritualHeader {
+    margin: 0;
+    padding: 10px 0;
+    color: rgb(60 60 67 / 60%);
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 22px;
+}
+
+.ritualCard {
+    overflow: hidden;
+    border-radius: 26px;
+    padding: 9px 0;
+    background: #fff;
+}
+
+.ritualRow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 52px;
+    padding: 0 16px;
+
+    > img {
+        flex: none;
+    }
+
+    + .ritualRow > .ritualRowBody {
+        box-shadow: inset 0 1px #e6e6e6;
+    }
+}
+
+.ritualRowBody {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    height: 100%;
+}
+
+.ritualRowText {
+    flex: 1;
+    min-width: 0;
+}
+
+.ritualRowTitle,
+.ritualRowValue {
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 22px;
+    letter-spacing: -0.43px;
+}
+
+.ritualRowTitle,
+.ritualRowText > .ritualRowNote {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ritualRowValue {
+    flex: none;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.ritualRowNote {
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 18px;
+    letter-spacing: -0.08px;
+
+    &:not(.warnText) {
+        color: rgb(60 60 67 / 60%);
+    }
+}
+
+.ritualFooter {
+    padding: 8px 16px 6px;
+    color: rgb(60 60 67 / 60%);
+    font-size: 13px;
+    line-height: 18px;
+    letter-spacing: -0.08px;
 }

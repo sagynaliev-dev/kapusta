@@ -11,12 +11,12 @@ export const initialSettings = () => ({
         { id: "p1", day: 1, amount: 500000 },
         { id: "p15", day: 15, amount: 500000 },
     ],
-    budgets: BUDGETS.map((b) => ({ id: b.id, name: b.name, amount: b.plan })),
+    budgets: BUDGETS.map(({ plan, ...b }) => ({ ...b, amount: plan })),
     payments: [
-        { id: "rent", title: "Аренда", day: 15, amount: 150000, currency: "₸" },
-        { id: "som", title: "Платёж в сомах", day: 1, amount: 5000, currency: "сом" },
-        { id: "utilities", title: "Коммуналка", day: 15, amount: 20000, currency: "₸" },
-        { id: "phone", title: "Связь и интернет", day: 15, amount: 10000, currency: "₸" },
+        { id: "pay1", title: "Гараж", day: 15, amount: 150000, currency: "₸", icon: "rent" },
+        { id: "pay2", title: "Платёж в сомах", day: 1, amount: 5000, currency: "сом", icon: "card" },
+        { id: "pay3", title: "Электричество", day: 15, amount: 20000, currency: "₸", icon: "utilities" },
+        { id: "pay4", title: "Подписки", day: 15, amount: 10000, currency: "₸" },
     ],
     // Взнос в месяц = два взноса с выплат.
     funds: initialFunds().map((f) => ({ id: f.id, name: f.name, amount: f.contribution * 2 })),

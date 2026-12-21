@@ -130,6 +130,7 @@ export function deriveFeed(state, funds, today = todayISO()) {
                 type: "payment",
                 paymentId: p.id,
                 title: p.title,
+                icon: p.icon,
                 date: label(iso),
                 iso,
                 amount: p.amount,
@@ -183,9 +184,6 @@ export function derive(state) {
             expectedIncome: incomeItem?.amount ?? settings.income[0]?.amount ?? 0,
             nextPayday: next.to,
             nextItems: next.items,
-            payments: next.items
-                .filter((i) => i.type === "payment")
-                .map((i) => ({ id: i.id, title: i.title, date: i.date, amount: i.tenge })),
             prev: { from: period.start, to: period.payday, spent: new Proxy(spendTotals, { get: (o, k) => o[k] ?? 0 }) },
             leftover: Math.max(0, budgets.reduce((s, b) => s + b.left, 0)),
         },

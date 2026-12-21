@@ -18,6 +18,7 @@ export function normalizeFund(row, today = new Date()) {
         id: String(row.id),
         kind,
         name,
+        icon: row.icon || undefined,
         gen: row.gen ?? `«${name}»`,
         loc: row.loc ?? `в «${name}»`,
         balance,
@@ -42,9 +43,9 @@ export function normalizeFund(row, today = new Date()) {
 }
 
 const DEMO_FUNDS = [
-    { id: "gifts", kind: "permanent", name: "Подарки", balance: 0, contribution: 40000 },
-    { id: "trips", kind: "permanent", name: "Поездки", balance: 0, contribution: 50000 },
-    { id: CUSHION_ID, kind: "cushion", name: "Подушка", balance: 0, target: 200000, contribution: 50000 },
+    { id: "gifts", kind: "permanent", name: "Подарки", icon: "cake", balance: 0, contribution: 40000 },
+    { id: "trips", kind: "permanent", name: "Поездки", icon: "trip", balance: 0, contribution: 50000 },
+    { id: CUSHION_ID, kind: "cushion", name: "Подушка", icon: "cushion", balance: 0, target: 200000, contribution: 50000 },
     { id: "goal1", kind: "goal", name: "Большая цель", balance: 0, target: 1000000, targetDate: "2027-12-31", contribution: 100000 },
 ]
 

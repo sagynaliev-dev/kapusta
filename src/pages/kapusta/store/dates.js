@@ -10,7 +10,7 @@ export const parseISO = (iso) => {
 export const todayISO = () => toISO(new Date())
 export const label = (iso) => {
     const d = parseISO(iso)
-    return `${d.getDate()} ${MONTHS[d.getMonth()]}`
+    return `${d.getDate()}\u00a0${MONTHS[d.getMonth()]}`
 }
 export const diffDays = (a, b) => Math.round((parseISO(b) - parseISO(a)) / 86400000)
 export const dim = (y, m) => new Date(y, m + 1, 0).getDate()

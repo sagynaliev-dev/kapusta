@@ -2,30 +2,26 @@
 // Демо-состояния повторяют таблицы IA §5.7.
 
 // Бюджеты демо-режима: выдуманные круглые суммы.
-// loc — «в Доме», who + verb — «Дом уйдёт в минус». Для бюджетов с сервера формы строим по названию.
-const KNOWN_FORMS = {
-    home: { loc: "в Доме", verb: "Дом уйдёт" },
-    food: { loc: "в Еде", verb: "Еда уйдёт" },
-    small: { loc: "в Мелочах", verb: "Мелочи уйдут" },
-    fun: { loc: "в Отдыхе", verb: "Отдых уйдёт" },
-    weekend: { loc: "в Выходных", verb: "Выходные уйдут" },
-    free: { loc: "в Свободно", verb: "Свободно уйдёт" },
-}
+// loc — «в Еде», verb — «Еда уйдёт» (в минус). Формы и icon приходят вместе с бюджетом;
+// нет форм — строим по названию.
+const FREE_FORMS = { loc: "в Свободно", verb: "Свободно уйдёт" }
 
-// Бюджет из настроек (id, name, amount) → то, что рисуют экраны.
+// Бюджет из настроек (id, name, amount, icon?, loc?, verb?) → то, что рисуют экраны.
 export const budgetView = (b) => ({
     id: b.id,
     name: b.name,
     plan: b.amount ?? b.plan ?? 0,
-    ...(KNOWN_FORMS[b.id] ?? { loc: `в «${b.name}»`, verb: `«${b.name}» уйдёт` }),
+    icon: b.icon,
+    loc: b.loc ?? (b.id === "free" ? FREE_FORMS.loc : `в «${b.name}»`),
+    verb: b.verb ?? (b.id === "free" ? FREE_FORMS.verb : `«${b.name}» уйдёт`),
 })
 
 export const BUDGETS = [
-    { id: "home", name: "Дом", amount: 100000 },
-    { id: "food", name: "Еда", amount: 80000 },
-    { id: "small", name: "Мелочи", amount: 40000 },
-    { id: "fun", name: "Отдых", amount: 30000 },
-    { id: "free", name: "Свободно", amount: 50000 },
+    { id: "home", name: "Хозяйство", amount: 100000, icon: "home", loc: "в Хозяйстве", verb: "Хозяйство уйдёт" },
+    { id: "food", name: "Еда", amount: 80000, icon: "food", loc: "в Еде", verb: "Еда уйдёт" },
+    { id: "small", name: "Кафе", amount: 40000, icon: "small", loc: "в Кафе", verb: "Кафе уйдёт" },
+    { id: "fun", name: "Отдых", amount: 30000, icon: "fun", loc: "в Отдыхе", verb: "Отдых уйдёт" },
+    { id: "free", name: "Свободно", amount: 50000, icon: "free" },
 ].map(budgetView)
 
 export const FREE_ID = "free"
@@ -127,7 +123,7 @@ export const PRESETS = [
         ahead: [
             {
                 id: "a3",
-                title: "Аренда",
+                title: "Гараж",
                 date: "15 января",
                 amount: 100000,
                 source: "из Отложенного",

@@ -22,6 +22,7 @@ import Funds from "./Funds"
 import FundDetail from "./FundDetail"
 import Ahead from "./Ahead"
 import Ritual from "./Ritual"
+import SlideScreen from "./SlideScreen"
 import Spend from "./Spend"
 import SpendFull from "./SpendFull"
 import DemoStates from "./DemoStates"
@@ -69,8 +70,10 @@ export default function Kapusta() {
 function KapustaApp() {
     const snackbar = useSnackbar()
     const store = useStore()
-    const { modals, handlers } = useModal({ spend: false, demo: false, fund: false, ritual: false, settings: false })
+    const { modals, handlers } = useModal({ spend: false, demo: false, fund: false, settings: false })
     const [ritualStep, setRitualStep] = useState(0)
+    const [ritualScreen, setRitualScreen] = useState(false)
+    const closeRitual = () => setRitualScreen(false)
     const [openFund, setOpenFund] = useState(null)
     const [tab, setTab] = useState(0)
     // Полный экран: свайп вниз «закрыть» в Telegram съедает скролл экранов — выключаем.
@@ -79,7 +82,7 @@ function KapustaApp() {
     // Песочница демо-состояний (?demo=1): живёт только в памяти, стор не трогает.
     const [sandbox, setSandbox] = useState(null)
     const [spendSource, setSpendSource] = useState(null)
-    // Категория по умолчанию: последняя, куда записывал (в прототипе старт с Мелочей).
+    // Категория по умолчанию: последняя, куда записывал.
     const [lastBudget, setLastBudget] = useState(FREE_ID)
 
     const data = sandbox ? sandbox.data : store.data
@@ -214,7 +217,7 @@ function KapustaApp() {
             })
         }
         setRitualStep(0)
-        handlers.ritual.close()
+        closeRitual()
         const life = store.ritual.budgets.reduce((s, b) => s + b.plan, 0)
         snackbar.show({
             title: t("ritualDoneToast", { amount: fmt(life), payday: store.ritual.nextPayday }),
@@ -246,7 +249,7 @@ function KapustaApp() {
     }
 
     return (
-        <Page mode="secondary" headerColor={TABS[tab].id === "pulse" && !spendScreen ? "1a1b1b" : undefined}>
+        <Page mode="secondary" headerColor={TABS[tab].id === "pulse" && !spendScreen && !ritualScreen ? "1a1b1b" : undefined}>
             <SettingsButton onClick={handlers.settings.open} />
             {TABS[tab].id !== "pulse" && DEMO && (
                 <div className={styles.topBar}>
@@ -265,7 +268,7 @@ function KapustaApp() {
                 <Pulse
                     data={data}
                     onBudget={(b) => openSpend({ type: "budget", id: b.id })}
-                    onRitual={handlers.ritual.open}
+                    onRitual={() => setRitualScreen(true)}
                     ritualStep={ritualStep}
                     onCover={coverFromFree}
                     headerStart={
@@ -363,25 +366,23 @@ function KapustaApp() {
                 )}
             </ModalView>
 
-            <ModalView isOpen={modals.ritual} onClose={handlers.ritual.close}>
-                {modals.ritual && (
-                    <Ritual
-                        step={ritualStep}
-                        setStep={setRitualStep}
-                        budgets={store.ritual.budgets}
-                        funds={funds}
-                        period={data.period}
-                        ctx={store.ritual}
-                        feed={store.feed}
-                        onClose={handlers.ritual.close}
-                        onNotYet={() => {
-                            handlers.ritual.close()
-                            snackbar.show({ title: t("ritualDelayedToast") })
-                        }}
-                        onFinish={finishRitual}
-                    />
-                )}
-            </ModalView>
+            <SlideScreen open={ritualScreen}>
+                <Ritual
+                    step={ritualStep}
+                    setStep={setRitualStep}
+                    budgets={store.ritual.budgets}
+                    funds={funds}
+                    ctx={store.ritual}
+                    feed={store.feed}
+                    onClose={closeRitual}
+                    onNotYet={() => {
+                        closeRitual()
+                        snackbar.show({ title: t("ritualDelayedToast") })
+                    }}
+                    onFinish={finishRitual}
+                />
+            </SlideScreen>
+            {ritualScreen && <BackButton onClick={ritualStep > 0 ? () => setRitualStep(ritualStep - 1) : closeRitual} />}
 
             <ModalView isOpen={modals.settings} onClose={handlers.settings.close}>
                 {modals.settings && (

@@ -11,11 +11,7 @@ import { fmt } from "./money"
 import { FREE_ID } from "./data"
 import { t } from "./texts"
 
-import homeIcon from "./icons/budgets/home.png"
-import foodIcon from "./icons/budgets/food.png"
-import smallIcon from "./icons/budgets/small.png"
-import funIcon from "./icons/budgets/fun.png"
-import freeIcon from "./icons/budgets/free.png"
+import { iconOf } from "./icons"
 
 import * as styles from "./Kapusta.module.scss"
 
@@ -30,9 +26,6 @@ export function spentState(b) {
     if (spent < 0.625) return "progress-50"
     return "progress-75"
 }
-
-// Иконки бюджетов из Assets (ужаты до 120px). Для бюджетов без своей иконки — пусто.
-const BUDGET_ICONS = { home: homeIcon, food: foodIcon, small: smallIcon, fun: funIcon, free: freeIcon }
 
 // Карточка «День зарплаты» (макет Figma 22.12.2026): белая, радиус 26, кнопка-пилюля.
 function RitualBanner({ onStart, step }) {
@@ -61,7 +54,7 @@ export default function Pulse({ data, onBudget, onRitual, onCover, ritualStep = 
                 <SectionList.Item header={t("budgetsHeader", { payday: period.payday })}>
                     {budgets.map((b) => {
                         const minus = b.left < 0
-                        const icon = BUDGET_ICONS[b.id]
+                        const icon = iconOf(b)
                         return (
                             <Cell
                                 key={b.id}

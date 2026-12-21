@@ -2,50 +2,95 @@ import { useState } from "react"
 import PropTypes from "prop-types"
 import cx from "clsx"
 
-import PanelHeader from "../../components/PanelHeader"
+import Tappable from "../../components/Tappable"
 import { RegularButton } from "../../components/Button"
 import { useSnackbar } from "../../components/Snackbar"
 
-import { StepIncome, StepLife, StepReserve, StepAhead, StepSummary } from "./RitualSteps"
+import {
+    StepIncome,
+    StepLife,
+    StepReserve,
+    StepAhead,
+    StepSummary,
+} from "./RitualSteps"
 import { t } from "./texts"
 import { totalPlan } from "./money"
-import { splitExtra, claudeSummary } from "./ritualData"
+import { splitExtra, splitReserve, claudeSummary } from "./ritualData"
 import { fundShortfalls } from "./aheadData"
+import XmarkIcon from "./icons/Xmark.svg?react"
 
 import * as styles from "./Kapusta.module.scss"
 
-const STEPS = 5
-const PRIMARY = ["ritualBtnIncome", "ritualBtnLife", "ritualBtnReserve", "ritualBtnNext", "ritualBtnDone"]
+// Скрыто до следующего захода (решение 22.12.2026), код оставлен:
+// правка суммы и «Ещё не пришло» на шаге 1; шаг 5 «Как прошла половина» с выбором, куда деть остаток.
+const EDIT_INCOME = false
+const SUMMARY_STEP = false
 
-// Ритуал выплаты (IA §5.5): 5 шагов, прогресс сверху. Шаг хранится снаружи,
-// чтобы после закрытия можно было «Продолжить с шага N».
-export default function Ritual({ step, setStep, budgets, funds, period, ctx, feed, onClose, onNotYet, onFinish }) {
-    const { expectedIncome: EXPECTED_INCOME, nextPayday: NEXT_PAYDAY, prev: PREV_HALF } = ctx
+const STEPS = SUMMARY_STEP ? 5 : 4
+const PRIMARY = [
+    "ritualBtnIncome",
+    "ritualBtnLife",
+    "ritualBtnReserve",
+    "ritualBtnNext",
+]
+
+// Ритуал выплаты (IA §5.5) по макету Figma 22.12.2026: отдельный экран, прогресс сверху.
+// Шаг хранится снаружи: там же «Назад» Telegram и «Продолжить с шага N».
+export default function Ritual({
+    step,
+    setStep,
+    budgets,
+    funds,
+    ctx,
+    feed,
+    onClose,
+    onNotYet,
+    onFinish,
+}) {
+    const { expectedIncome, nextPayday, prev, leftover } = ctx
     const snackbar = useSnackbar()
-    const [raw, setRaw] = useState(String(EXPECTED_INCOME))
-    const [target, setTarget] = useState("cushion")
+    const [raw, setRaw] = useState(null) // null — сумму не правили
+    // Без шага 5 остаток никуда не отправляем: выбора пользователь не видел.
+    const [target, setTarget] = useState(SUMMARY_STEP ? "cushion" : "")
 
-    const income = Number(raw) || 0
+    const income = raw === null ? expectedIncome : Number(raw) || 0
     const life = totalPlan(budgets)
-    const reserve = Math.max(0, income - life)
-    const extra = income > EXPECTED_INCOME ? splitExtra(income - EXPECTED_INCOME, funds) : []
-    const savings = Math.min(
-        reserve,
-        funds.reduce((s, f) => s + (f.startsIn ? 0 : f.contribution), 0) + extra.reduce((s, e) => s + e.amount, 0)
-    )
-    const leftover = ctx.leftover
+    const extra =
+        income > expectedIncome
+            ? splitExtra(income - expectedIncome, funds)
+            : []
+    const { reserve, toReserve, toSavings } = splitReserve({
+        income,
+        expected: expectedIncome,
+        life,
+        contributions: funds.reduce(
+            (s, f) => s + (f.startsIn ? 0 : f.contribution),
+            0
+        ),
+        extra: extra.reduce((s, e) => s + e.amount, 0),
+    })
 
-    const aheadItems = ctx.nextItems.filter((i) => i.type === "event" || i.type === "payment")
-    const short = fundShortfalls(feed, funds)
-    const fundGen = Object.fromEntries(funds.map((f) => [f.id, f.gen ?? f.name]))
+    const aheadItems = ctx.nextItems.filter(
+        (i) => i.type === "event" || i.type === "payment"
+    )
+    const payments = aheadItems.filter((i) => i.type === "payment")
 
     const next = () => {
-        if (step < STEPS - 1) return setStep(step + 1)
-        onFinish({ extra, leftover, target, income, toReserve: Math.max(0, reserve - savings), toSavings: savings })
+        if (!income) return
+        if (step < STEPS - 1) setStep(step + 1)
+        else onFinish({ extra, leftover, target, income, toReserve, toSavings })
     }
 
     const copyForClaude = async () => {
-        const text = claudeSummary({ income, life, reserve: reserve - savings, savings, budgets, prev: PREV_HALF, leftover })
+        const text = claudeSummary({
+            income,
+            life,
+            reserve: toReserve,
+            savings: toSavings,
+            budgets,
+            prev,
+            leftover,
+        })
         try {
             await navigator.clipboard.writeText(text)
         } catch {
@@ -55,41 +100,108 @@ export default function Ritual({ step, setStep, budgets, funds, period, ctx, fee
     }
 
     return (
-        <div className={styles.sheet}>
-            <PanelHeader
-                left={step > 0 ? <PanelHeader.BackIcon /> : undefined}
-                onLeft={step > 0 ? () => setStep(step - 1) : undefined}
-                right={<PanelHeader.CloseIcon />}
-                onRight={onClose}
+        <div className={styles.ritualScreen}>
+            <div className={styles.ritualHead}>
+                <div className={styles.spendTitle}>
+                    {t("ritualScreenTitle")}
+                </div>
+                <Tappable
+                    as="button"
+                    type="button"
+                    className={styles.ritualClose}
+                    aria-label={t("closeAria")}
+                    onClick={onClose}
+                >
+                    <XmarkIcon />
+                </Tappable>
+            </div>
+            <div
+                className={styles.ritualProgress}
+                role="img"
+                aria-label={t("ritualStep", { n: step + 1, total: STEPS })}
             >
-                {t("ritualStep", { n: step + 1, total: STEPS })}
-            </PanelHeader>
-            <div className={styles.steps}>
                 {Array.from({ length: STEPS }, (_, i) => (
-                    <span key={i} className={cx(styles.stepDot, i <= step && styles.stepDotOn)} />
+                    <span
+                        key={i}
+                        className={cx(i <= step && styles.ritualProgressOn)}
+                    />
                 ))}
             </div>
 
-            {step === 0 && <StepIncome raw={raw} setRaw={setRaw} expected={EXPECTED_INCOME} />}
-            {step === 1 && <StepLife budgets={budgets} life={life} period={period} />}
-            {step === 2 && <StepReserve reserve={reserve} savings={savings} funds={funds} extra={extra} nextPayday={NEXT_PAYDAY} halfPayments={ctx.payments} />}
-            {step === 3 && <StepAhead items={aheadItems} short={short} fundGen={fundGen} period={period} />}
-            {step === 4 && (
-                <StepSummary
-                    budgets={budgets}
-                    prev={PREV_HALF}
-                    leftover={leftover}
-                    target={target}
-                    setTarget={setTarget}
-                />
-            )}
-
-            <div className={styles.stepActions}>
-                <RegularButton variant="filled" label={t(PRIMARY[step])} isFill disabled={!income} onClick={next} />
-                {step === 0 && <RegularButton variant="outlined" label={t("ritualBtnNotYet")} isFill onClick={onNotYet} />}
-                {step === 4 && (
-                    <RegularButton variant="outlined" label={t("ritualBtnClaude")} isFill onClick={copyForClaude} />
+            {/* key — новый шаг открывается с начала, а не с прокрутки прошлого */}
+            <div key={step} className={styles.ritualBody}>
+                {step === 0 && (
+                    <StepIncome
+                        income={income}
+                        expected={expectedIncome}
+                        onChange={EDIT_INCOME ? setRaw : undefined}
+                    />
                 )}
+                {step === 1 && (
+                    <StepLife
+                        budgets={budgets}
+                        life={life}
+                        payday={nextPayday}
+                    />
+                )}
+                {step === 2 && (
+                    <StepReserve
+                        reserve={reserve}
+                        toReserve={toReserve}
+                        toSavings={toSavings}
+                        funds={funds}
+                        extra={extra}
+                        payday={nextPayday}
+                        payments={payments}
+                    />
+                )}
+                {step === 3 && (
+                    <StepAhead
+                        items={aheadItems}
+                        short={fundShortfalls(feed, funds)}
+                        funds={funds}
+                        payday={nextPayday}
+                    />
+                )}
+                {step === 4 && (
+                    <StepSummary
+                        budgets={budgets}
+                        funds={funds}
+                        prev={prev}
+                        leftover={leftover}
+                        target={target}
+                        setTarget={setTarget}
+                    />
+                )}
+
+                <div className={styles.ritualActions}>
+                    <Tappable
+                        as="button"
+                        type="button"
+                        className={styles.spendSubmit}
+                        onClick={next}
+                    >
+                        {t(
+                            step === STEPS - 1 ? "ritualBtnDone" : PRIMARY[step]
+                        )}
+                    </Tappable>
+                    {EDIT_INCOME && step === 0 && (
+                        <RegularButton
+                            variant="outlined"
+                            label={t("ritualBtnNotYet")}
+                            isFill
+                            onClick={onNotYet}
+                        />
+                    )}
+                    {step === 4 && (
+                        <RegularButton
+                            variant="outlined"
+                            label={t("ritualBtnClaude")}
+                            isFill
+                            onClick={copyForClaude}
+                        />
+                    )}
+                </div>
             </div>
         </div>
     )
@@ -100,7 +212,6 @@ Ritual.propTypes = {
     setStep: PropTypes.func.isRequired,
     budgets: PropTypes.array.isRequired,
     funds: PropTypes.array.isRequired,
-    period: PropTypes.object.isRequired,
     ctx: PropTypes.object.isRequired,
     feed: PropTypes.array.isRequired,
     onClose: PropTypes.func.isRequired,

@@ -150,36 +150,40 @@ export const T = {
 
     // Ритуал
     ritualStep: "Шаг {n} из {total}",
+    ritualScreenTitle: "Ритуал",
+    ritualExpected: "Ждали",
     ritualIncomeTitle: "Сколько пришло?",
     ritualIncomeText: "Ждали {amount} ₸. Пришло другое — поправь сумму",
     ritualMore: "Больше на {amount} ₸. По правилу прибавки всё уходит в фонды — покажу на шаге 3",
     ritualLess: "Меньше на {amount} ₸. Правила на этот случай нет — решим на шагах 2 и 3. Можно обсудить с Claude",
     ritualBtnIncome: "Да, пришло",
     ritualBtnNotYet: "Ещё не пришло",
-    ritualLifeTitle: "Оставь на карте {amount} ₸",
-    ritualLifeText: "Это деньги на жизнь до {payday}",
+    ritualLifeTitle: "Оставь на\u00a0карте",
+    ritualLifeText: "Это деньги на\u00a0жизнь до\u00a0{payday}",
     ritualBtnLife: "Оставил",
-    ritualReserveTitle: "Переведи {amount} ₸ на два счёта",
-    ritualReserveText: "Платежи — в Отложенное, взносы в фонды — в Накопления",
-    ritualPaymentsHeader: "Платежи: {amount} ₸ в Отложенное",
-    ritualTopUpLater: "Остальные {amount} ₸ доложишь с выплаты {date}",
-    ritualFundsHeader: "Взносы в фонды: {amount} ₸ в Накопления",
+    ritualReserveTitle: "Переведи на\u00a0два счёта",
+    ritualReserveText: "Платежи\u00a0— в\u00a0Отложенное,\nвзносы в\u00a0фонды\u00a0— в\u00a0Накопления",
+    ritualPaymentsHeader: "Отложенное: {amount}\u00a0₸",
+    ritualTopUpLater: "Остальные {amount}\u00a0₸ доложишь с\u00a0выплаты {date}",
+    ritualFundsHeader: "Накопления: {amount}\u00a0₸",
+    ritualSomNote: "{date}\u00a0· {amount}\u00a0сом",
     ritualExtraNote: "+{amount} ₸ из прибавки",
     ritualBtnReserve: "Перевёл",
     ritualAheadTitle: "Что впереди",
-    ritualAheadText: "События и платежи до {payday}",
+    ritualAheadText: "События и\u00a0платежи до\u00a0{payday}",
+    ritualAheadEmpty: "До\u00a0{payday} ничего не\u00a0запланировано",
     ritualBtnNext: "Дальше",
     ritualSummaryTitle: "Как прошла половина",
     ritualSummaryText: "{from} — {to}",
     ritualOver: "Сверх лимита на {amount} ₸",
     ritualLeftover: "Осталось {amount} ₸. Куда отправить?",
     leftoverCushion: "В Подушку",
-    leftoverFund: "Во Впечатления",
+    leftoverFund: "В фонд «{fund}»", // TODO Помогайка (шаг 5 скрыт)
     leftoverNextHalf: "На следующую половину",
     ritualBtnClaude: "Обсудить с Claude",
     ritualCopiedToast: "Скопировал сводку — вставь её в чат с Claude",
     ritualBtnDone: "Готово",
-    ritualDoneToast: "Половина открыта. Можно тратить {amount} ₸ до {payday}",
+    ritualDoneToast: "Половина открыта. Можно тратить {amount}\u00a0₸ до\u00a0{payday}",
     ritualDelayedToast: "Подождём. Ритуал будет ждать на Пульсе",
     ritualContinue: "Продолжить с шага {n}",
     summaryIncome: "Выплата: {income} ₸. На жизнь: {life} ₸. В Отложенное: {reserve} ₸, в Накопления: {savings} ₸.",
@@ -224,7 +228,7 @@ export const T = {
 
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s)
 
-// t("hintOk", { categoryLoc: "в Мелочах", amount: "12 000" })
+// t("hintOk", { categoryLoc: "в Еде", amount: "12 000" })
 // Первую букву результата делаем заглавной: плейсхолдер может стоять в начале.
 export function t(key, vars = {}, { capitalize = true } = {}) {
     const tpl = T[key] ?? key
