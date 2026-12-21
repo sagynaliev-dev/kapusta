@@ -5,6 +5,7 @@ import { Calligraph } from "calligraph"
 import { LazyMotion } from "motion/react"
 
 import Tappable from "../../components/Tappable"
+import WebApp from "../../lib/twa"
 
 import { fmt } from "./money"
 import { FREE_ID } from "./data"
@@ -18,6 +19,39 @@ const TYPING = { variant: "text", animation: "smooth", trend: 1, drift: { x: 0 }
 // даём сумме свой нестрогий LazyMotion с теми же фичами.
 const loadFeatures = () => import("../../components/MotionProvider/features").then((m) => m.default)
 
+// Видимая высота окна: при открытой клавиатуре меньше — как useViewportHeight в Wallet (Send),
+// плюс visualViewport, потому что в полноэкранном Telegram на iOS клавиатура не всегда меняет viewportHeight.
+function useVisibleHeight() {
+    const read = () => Math.min(window.visualViewport?.height ?? window.innerHeight, WebApp.viewportHeight || Infinity)
+    const [height, setHeight] = useState(read)
+    useEffect(() => {
+        let raf = 0
+        const update = () => {
+            cancelAnimationFrame(raf)
+            raf = requestAnimationFrame(() => {
+                setHeight(read())
+                window.scrollTo(0, 0)
+            })
+        }
+        window.visualViewport?.addEventListener("resize", update)
+        window.addEventListener("resize", update)
+        WebApp.onEvent?.("viewportChanged", update)
+        return () => {
+            cancelAnimationFrame(raf)
+            window.visualViewport?.removeEventListener("resize", update)
+            window.removeEventListener("resize", update)
+            WebApp.offEvent?.("viewportChanged", update)
+        }
+    }, [])
+    return height
+}
+
+// Ширина суммы в em — как amountEm в Wallet: длинное число уменьшает шрифт, а не вылезает за край.
+const amountEm = (text) => {
+    const digits = text.replace(/\D/g, "").length
+    return Math.max(1, digits * 0.62 + (text.length - digits) * 0.3)
+}
+
 // Лист «Новая трата» по макету Figma (22.12.2026): сумма → заметка → «Записать».
 // Выбор «на что», валюта и кейс «не хватает» пока не показываем (решение 22.12.2026) —
 // полная версия лежит в SpendFull.jsx. Трата пишется в последний бюджет (по умолчанию Свободно).
@@ -25,6 +59,7 @@ export default function Spend({ open, inputRef, budgets, period, initialSource, 
     const [raw, setRaw] = useState("")
     const [comment, setComment] = useState("")
     const [focused, setFocused] = useState(false)
+    const height = useVisibleHeight()
 
     // Экран живёт смонтированным; при закрытии сбрасываем ввод. Фокус ставит index.jsx прямо в тапе по «+»,
     // здесь — подстраховка для десктопа.
@@ -65,13 +100,16 @@ export default function Spend({ open, inputRef, budgets, period, initialSource, 
     }
 
     return (
-        <div className={styles.spend}>
+        <div className={styles.spend} style={{ height }}>
             <div className={styles.spendHead}>
                 <div className={styles.spendTitle}>{t("sheetTitle")}</div>
             </div>
 
             <div className={styles.spendAmountZone}>
-                <div className={cx(styles.spendAmount, !amount && styles.spendAmountBlank)}>
+                <div
+                    className={cx(styles.spendAmount, !amount && styles.spendAmountBlank)}
+                    style={{ "--amount-em": amountEm(amount ? fmt(amount) : "0") }}
+                >
                     <span className={styles.spendDigits}>
                         {amount ? (
                             <LazyMotion features={loadFeatures}>

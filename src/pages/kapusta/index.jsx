@@ -97,8 +97,9 @@ function KapustaApp() {
     // чтобы фокус в поле суммы ставился прямо в тапе по «+»: иначе iOS не открывает клавиатуру.
     const spendInputRef = useRef(null)
     const [spendScreen, setSpendScreen] = useState(false)
+    // Закрытие убирает фокус с любого поля экрана (сумма или заметка) — иначе клавиатура остаётся.
     const closeSpend = () => {
-        spendInputRef.current?.blur()
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
         setSpendScreen(false)
     }
     const openSpend = (source) => {
