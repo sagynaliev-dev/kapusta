@@ -1,68 +1,32 @@
 import PropTypes from "prop-types"
-import { createContext, useEffect, useMemo, useState } from "react"
+import { createContext, useEffect, useMemo } from "react"
 import WebApp from "../../lib/twa"
+import { LIGHT } from "../../lib/lightTheme"
 
 export const AppearanceContext = createContext({
     colorScheme: "light",
 })
 
+// Капуста всегда светлая: тему Telegram и системы игнорируем.
+// data-color-scheme="light" на body перекрывает --tg-theme-*, которые
+// Telegram пишет inline на <html>.
+const forceLight = () => {
+    document.body.setAttribute("data-color-scheme", "light")
+    document.documentElement.style.colorScheme = "light"
+    if (WebApp.initData) {
+        WebApp.setBottomBarColor?.(LIGHT.bottomBar)
+    }
+}
+
 const AppearanceProvider = ({ children }) => {
-    const [colorScheme, setColorScheme] = useState(() => {
-        const tgColorScheme = getComputedStyle(document.documentElement)
-            .getPropertyValue("--tg-color-scheme")
-            .trim()
-        if (tgColorScheme) return tgColorScheme
-
-        return window.matchMedia("(prefers-color-scheme: dark)").matches
-            ? "dark"
-            : "light"
-    })
-
     useEffect(() => {
-        const getTelegramColorScheme = () => {
-            return getComputedStyle(document.documentElement)
-                .getPropertyValue("--tg-color-scheme")
-                .trim()
-        }
-
-        const applySystemScheme = (scheme) => {
-            setColorScheme(scheme)
-            document.body.setAttribute("data-color-scheme", scheme)
-        }
-
-        const updateThemeFromTelegram = () => {
-            const tgColorScheme = getTelegramColorScheme()
-            if (!tgColorScheme) return
-            setColorScheme(tgColorScheme)
-            document.body.removeAttribute("data-color-scheme")
-        }
-
-        const handleSystemThemeChange = (e) => {
-            if (getTelegramColorScheme()) return
-            applySystemScheme(e.matches ? "dark" : "light")
-        }
-
-        if (getTelegramColorScheme()) {
-            updateThemeFromTelegram()
-        } else {
-            applySystemScheme(
-                window.matchMedia("(prefers-color-scheme: dark)").matches
-                    ? "dark"
-                    : "light"
-            )
-        }
-
-        WebApp.onEvent("themeChanged", updateThemeFromTelegram)
-        const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)")
-        mediaQuery.addEventListener("change", handleSystemThemeChange)
-
-        return () => {
-            WebApp.offEvent("themeChanged", updateThemeFromTelegram)
-            mediaQuery.removeEventListener("change", handleSystemThemeChange)
-        }
+        forceLight()
+        // Telegram при смене темы переписывает свои переменные — подтверждаем светлую.
+        WebApp.onEvent("themeChanged", forceLight)
+        return () => WebApp.offEvent("themeChanged", forceLight)
     }, [])
 
-    const value = useMemo(() => ({ colorScheme }), [colorScheme])
+    const value = useMemo(() => ({ colorScheme: "light" }), [])
 
     return (
         <AppearanceContext.Provider value={value}>

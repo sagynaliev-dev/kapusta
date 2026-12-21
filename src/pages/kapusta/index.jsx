@@ -1,4 +1,5 @@
 import { useState } from "react"
+import cx from "clsx"
 
 import Page from "../../components/Page"
 import TabBar from "../../components/TabBar"
@@ -7,12 +8,12 @@ import Tappable from "../../components/Tappable"
 import { useSnackbar } from "../../components/Snackbar"
 import useModal from "../../hooks/useModal"
 import { SettingsButton } from "../../lib/twa"
+import getUser from "../../lib/twa/getUser"
 
 import ChartlineIcon from "../../icons/tabbar/Chartline.svg?react"
 import WalletIcon from "../../icons/tabbar/Wallet.svg?react"
 import ClockIcon from "../../icons/tabbar/Clock.svg?react"
 import CalendarIcon from "./icons/Calendar.svg?react"
-import GearIcon from "./icons/Gear.svg?react"
 
 import Pulse from "./Pulse"
 import History from "./History"
@@ -31,7 +32,14 @@ import { applySpend } from "./spendHint"
 import { fmt } from "./money"
 import { t } from "./texts"
 
+import demoAvatar from "./icons/avatar-demo.png"
 import * as styles from "./Kapusta.module.scss"
+
+// Аватар из Telegram; вне Telegram (демо, превью) — аватарка из макета.
+function Avatar() {
+    const photo = getUser()?.photo_url
+    return <img src={photo || demoAvatar} alt="" />
+}
 
 const TABS = [
     { id: "pulse", label: t("tabPulse"), icon: <ChartlineIcon /> },
@@ -219,19 +227,8 @@ function KapustaApp() {
     return (
         <Page mode="secondary">
             <SettingsButton onClick={handlers.settings.open} />
-            <div className={styles.topBar}>
-                {TABS[tab].id === "pulse" && (
-                    <Tappable
-                        as="button"
-                        type="button"
-                        aria-label={t("settingsAria")}
-                        className={styles.gearButton}
-                        onClick={handlers.settings.open}
-                    >
-                        <GearIcon />
-                    </Tappable>
-                )}
-                {DEMO && (
+            {TABS[tab].id !== "pulse" && DEMO && (
+                <div className={styles.topBar}>
                     <Tappable
                         as="button"
                         type="button"
@@ -240,8 +237,8 @@ function KapustaApp() {
                     >
                         {t("demoButton")}
                     </Tappable>
-                )}
-            </div>
+                </div>
+            )}
 
             {TABS[tab].id === "pulse" && (
                 <Pulse
@@ -250,6 +247,24 @@ function KapustaApp() {
                     onRitual={handlers.ritual.open}
                     ritualStep={ritualStep}
                     onCover={coverFromFree}
+                    headerStart={
+                        DEMO && (
+                            <Tappable as="button" type="button" className={styles.glassButton} onClick={handlers.demo.open}>
+                                {t("demoButton")}
+                            </Tappable>
+                        )
+                    }
+                    headerEnd={
+                        <Tappable
+                            as="button"
+                            type="button"
+                            aria-label={t("settingsAria")}
+                            className={cx(styles.glassButton, styles.avatarButton)}
+                            onClick={handlers.settings.open}
+                        >
+                            <Avatar />
+                        </Tappable>
+                    }
                 />
             )}
             {TABS[tab].id === "history" && (

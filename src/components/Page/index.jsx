@@ -2,6 +2,7 @@ import { useEffect } from "react"
 import PropTypes from "prop-types"
 import WebApp from "../../lib/twa"
 import { useSplitViewContext } from "../SplitView/context"
+import { LIGHT } from "../../lib/lightTheme"
 
 const { setHeaderColor, setBackgroundColor } = WebApp
 
@@ -26,9 +27,11 @@ const Page = ({
 }) => {
     const { inDetailPane, setPaneBackground } = useSplitViewContext()
 
+    // Всегда светлая тема: в Telegram передаём hex, а не ключи темы,
+    // иначе в тёмном Telegram шапка и фон станут тёмными.
     const tgColorMapping = {
-        primary: "bg_color",
-        secondary: "secondary_bg_color",
+        primary: LIGHT.bg,
+        secondary: LIGHT.secondaryBg,
     }
 
     const CSSColorMapping = {

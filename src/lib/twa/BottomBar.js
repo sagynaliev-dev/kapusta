@@ -1,8 +1,9 @@
 import { useEffect } from "react"
+import { LIGHT } from "../lightTheme"
 import PropTypes from "prop-types"
 import WebApp from "./webApp"
 
-const defaultColor = WebApp.themeParams.bottom_bar_bg_color
+const defaultColor = LIGHT.bottomBar
 
 const BottomBar = ({ color }) => {
     useEffect(() => {

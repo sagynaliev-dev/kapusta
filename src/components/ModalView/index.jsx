@@ -4,6 +4,7 @@ import PropTypes from "prop-types"
 import * as m from "motion/react-m"
 import { AnimatePresence } from "motion/react"
 import * as styles from "./ModalView.module.scss"
+import { LIGHT } from "../../lib/lightTheme"
 
 import WebApp, { BackButton, lockVerticalSwipes } from "../../lib/twa"
 
@@ -18,7 +19,7 @@ import { useSplitView } from "../../hooks/useSplitView"
 import { useSkin } from "../../hooks/DeviceProvider"
 import { SPRING } from "../../utils/animations"
 
-const getHeaderColor = () => WebApp.themeParams.secondary_bg_color || "#EFEFF4"
+const getHeaderColor = () => LIGHT.secondaryBg
 
 // Squircle the panel corners (34px Apple, 16px Material). The sheet rounds its
 // top edge only; the centred dialog rounds all four. CSS border-radius is the

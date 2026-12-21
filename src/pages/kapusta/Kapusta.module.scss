@@ -28,37 +28,84 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .warn {
-    color: #dc8a14;
+    color: #ff9500;
 }
 
 .link {
     color: var(--tg-theme-accent-text-color);
 }
 
-/* Главная цифра */
+/* Главная цифра: тёмная шапка с узором (макет Figma 21.12.2026, кадр «Пульс» 390×844) */
 .hero {
+    --hero-top: calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px));
+
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 4px;
-    padding: 20px var(--side-padding) 24px;
+    overflow: hidden;
+    min-height: calc(280px + var(--hero-top));
+    padding: calc(var(--hero-top) + 16px) var(--side-padding) 68px;
+    border-radius: 0 0 32px 32px;
+    background: #1a1b1b;
+    color: #fff;
     text-align: center;
 }
 
+/* Узор = слой Icons из макета (349×203 в кадре 390×280), затухание = маска-эллипс с размытием */
+.heroPattern {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: 390px;
+    height: 280px;
+    margin-left: -195px;
+    background: url("./icons/pulse-pattern.svg") 20px 42px / 349px 203px no-repeat;
+    /* В макете иконки #ccc в режиме Linear Burn по #1a1b1b → в SVG перекрашены в чёрный */
+    mask-image: radial-gradient(ellipse 200px 140px at 196px 134px, #000 35%, transparent 100%);
+    pointer-events: none;
+}
+
+.heroBar {
+    position: relative;
+    display: flex;
+    align-self: stretch;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 44px;
+    margin-bottom: 24px;
+}
+
+.heroCaption,
+.heroSub {
+    position: relative;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 20px;
+    letter-spacing: -0.25px;
+}
+
+.heroSub {
+    color: #999;
+}
+
+.heroSubWarn,
+.heroValueWarn {
+    color: #ff8d28;
+}
+
 .heroValue {
+    position: relative;
     display: flex;
     align-items: baseline;
-    gap: 6px;
-    color: var(--tg-theme-text-color);
+    gap: 4px;
+    margin: 8px 0;
+    font-family: ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif;
     font-size: 56px;
     font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 1.1;
+    letter-spacing: -1.12px;
+    line-height: 61.6px;
     font-variant-numeric: tabular-nums;
-
-    &.warn {
-        color: #dc8a14;
-    }
 }
 
 .heroCurrency {
@@ -67,21 +114,165 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     opacity: 0.5;
 }
 
+/* Стеклянные кнопки на тёмной шапке */
+.glassButton {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    height: 44px;
+    min-width: 44px;
+    border: 0;
+    border-radius: 100px;
+    padding: 0 14px;
+    background: rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(8px);
+    color: #f5f5f5;
+    font: inherit;
+    font-size: 17px;
+}
+
+.avatarButton {
+    padding: 3px;
+
+    img,
+    span {
+        display: block;
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        object-fit: cover;
+    }
+
+    span {
+        background: #3a3a3c;
+        color: #fff;
+        font-size: 17px;
+        font-weight: 600;
+        line-height: 38px;
+    }
+}
+
+/* Ряды бюджетов: как Row в макете — высота 52, картинка 42, текст через 10 px */
+/* :global(body) — чтобы перебить специфичность body.apple .root .start в Cell */
+:global(body) .screen [data-budget-row] {
+    min-height: 52px;
+
+    > :first-child {
+        padding: 5px 10px 5px 0;
+    }
+
+    /* 6 + 22 (название) − 3 (подпись наезжает, как в макете) + 18 + 8 + 1 разделитель = 52 */
+    > :nth-child(2) {
+        min-height: 52px;
+        padding-top: 6px;
+        padding-bottom: 8px;
+        padding-right: 0;
+
+        > :nth-child(2) {
+            margin-top: -3px;
+        }
+
+        /* разделитель как в макете: 1 px, #e6e6e6 (Linear Burn по белому) */
+        border-bottom-color: #e6e6e6;
+    }
+
+    /* справа индикатор Richbox (Cell.End): разделитель тянется и под ним */
+    /* margin вместо padding: разделитель заканчивается за 16 px до края, как в макете.
+       :last-child не годится — последним в ряду идёт слой нажатия Tappable */
+    > :nth-child(3) {
+        margin-right: 16px;
+        padding-right: 0;
+        padding-left: 12px;
+        border-bottom-color: #e6e6e6;
+    }
+
+    &:not(:last-child) > :nth-child(n + 2) {
+        border-bottom-width: 1px;
+    }
+
+    /* в макете у карточки 9 px сверху и снизу */
+    &:first-child {
+        padding-top: 9px;
+    }
+
+    &:last-child {
+        padding-bottom: 9px;
+    }
+}
+
+.budgetIcon {
+    display: block;
+    width: 42px;
+    height: 42px;
+}
+
+.budgetTitle {
+    display: block;
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 22px;
+}
+
+.budgetLine {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 13px;
+    line-height: 18px;
+}
+
+/* От шапки до карточки «Лимиты» 58 px, как в макете */
+.hero + * {
+    margin-top: 16px;
+}
+
+.warnText {
+    color: #ff9500;
+}
+
 /* Баннер ритуала */
 .ritual {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
-    margin: 12px var(--side-padding) 0;
-    border-radius: 20px;
-    padding: 16px;
+    margin: 16px var(--side-padding) 0;
+    border-radius: 26px;
+    padding: 16px 16px 16px;
     background: var(--tg-theme-section-bg-color);
     color: var(--tg-theme-text-color);
+}
 
-    > :last-child {
-        margin-top: 8px;
-    }
+.ritualTitle {
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 22px;
+}
+
+.ritualText {
+    margin-top: 4px;
+    font-size: 17px;
+    line-height: 22px;
+}
+
+.ritualButton {
+    position: relative;
+    overflow: hidden;
+    height: 50px;
+    margin-top: 13px;
+    border: 0;
+    border-radius: 100px;
+    background: #008bff;
+    color: #fff;
+    font: inherit;
+    font-size: 17px;
+    font-weight: 600;
+}
+
+/* От карточки до «Лимитов» 24 px, как в макете */
+.ritual + * {
+    margin-top: 24px;
 }
 
 /* Бюджеты */
@@ -106,7 +297,7 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     transition: transform 0.3s $ease-out;
 
     &.barMinus {
-        background: #dc8a14;
+        background: #ff9500;
     }
 }
 
@@ -329,7 +520,7 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .hint_warn {
-    background: rgb(232 161 58 / 14%);
+    background: rgb(255 149 0 / 14%);
     color: var(--tg-theme-text-color);
 }
 
@@ -485,7 +676,7 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .income {
-    color: #34a853;
+    color: #34c759;
 }
 
 .steps {
