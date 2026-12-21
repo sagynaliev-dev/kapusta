@@ -779,3 +779,167 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
         height: 20px;
     }
 }
+
+/* Лист «Новая трата» (макет Figma 22.12.2026, кадры «Новая трата — Пусто / Сумма введена») */
+.focusProxy {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+    font-size: 16px;
+}
+
+.spend {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+    background: #f2f2f7;
+    color: #000;
+}
+
+.spendHead {
+    position: relative;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    height: 44px;
+}
+
+.spendTitle {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 22px;
+}
+
+.spendClose {
+    position: relative;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    padding: 0;
+    background: rgba(120, 120, 128, 0.12);
+    color: #3c3c43;
+}
+
+/* от шапки до поля заметки 325 px, сумма начинается через 139 px — как в макете */
+.spendAmountZone {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 325px;
+    padding-top: 139px;
+    text-align: center;
+}
+
+.spendAmount {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    font-family: var(--rounded-stack);
+    font-size: 56px;
+    font-weight: 700;
+    line-height: 61.6px;
+    letter-spacing: -1.12px;
+    font-variant-numeric: lining-nums tabular-nums;
+    white-space: nowrap;
+}
+
+.spendAmountBlank .spendDigits {
+    color: rgba(60, 60, 67, 0.18);
+}
+
+.spendCaret {
+    align-self: center;
+    width: 2px;
+    height: 48px;
+    margin-left: -2px;
+    border-radius: 2px;
+    background: #008bff;
+    animation: spendBlink 1.06s steps(1, end) infinite;
+}
+
+@keyframes spendBlink {
+    0%,
+    50% {
+        opacity: 1;
+    }
+
+    50.01%,
+    100% {
+        opacity: 0;
+    }
+}
+
+.spendCurrency {
+    font-size: 34px;
+    font-weight: 600;
+    line-height: 37.4px;
+    opacity: 0.5;
+}
+
+.spendHint {
+    max-width: 278px;
+    margin-top: 8px;
+    color: rgba(60, 60, 67, 0.6);
+    font-size: 15px;
+    line-height: 20px;
+}
+
+/* невидимое поле поверх суммы ловит ввод, как в Wallet */
+.spendInput {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: none;
+    background: none;
+    font-size: 16px;
+    color: transparent;
+    caret-color: transparent;
+    opacity: 0;
+}
+
+.spendNote {
+    height: 52px;
+    border: 0;
+    border-radius: 26px;
+    padding: 0 16px;
+    background: #fff;
+    color: #000;
+    font: inherit;
+    font-size: 17px;
+    font-weight: 500;
+    outline: none;
+
+    &::placeholder {
+        color: rgba(60, 60, 67, 0.3);
+    }
+}
+
+.spendSubmit {
+    position: relative;
+    overflow: hidden;
+    height: 48px;
+    margin-top: 11px;
+    border: 0;
+    border-radius: 1000px;
+    background: #008bff;
+    color: #fff;
+    font: inherit;
+    font-size: 17px;
+    font-weight: 500;
+}

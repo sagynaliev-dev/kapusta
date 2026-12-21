@@ -1,216 +1,124 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import PropTypes from "prop-types"
 import cx from "clsx"
+import { Calligraph } from "calligraph"
+import { LazyMotion } from "motion/react"
 
-import Text from "../../components/Text"
-import PanelHeader from "../../components/PanelHeader"
-import SegmentedControl from "../../components/SegmentedControl"
-import TextField from "../../components/TextField"
-import Cell from "../../components/Cells"
-import { RegularButton } from "../../components/Button"
+import Tappable from "../../components/Tappable"
 
-import Chip from "./Chip"
-import { fmt, toTenge } from "./money"
-import { spendHint } from "./spendHint"
-import { isSpendable } from "./fundsData"
+import { fmt } from "./money"
+import { FREE_ID } from "./data"
 import { t } from "./texts"
 
 import * as styles from "./Kapusta.module.scss"
 
-function SectionTitle({ children }) {
-    return (
-        <div className={styles.sheetLabel}>
-            <Text
-                apple={{ variant: "footnote", weight: "medium" }}
-                material={{ variant: "subheadline2", weight: "medium" }}
-                caps
-            >
-                {children}
-            </Text>
-        </div>
-    )
-}
+// Анимация набора суммы — как в Wallet (prototypes/GramWallet/AmountField): Calligraph «печатает» цифры.
+const TYPING = { variant: "text", animation: "smooth", trend: 1, drift: { x: 0 } }
+// Calligraph «text» рендерит полный motion-компонент, а глобальный LazyMotion в проекте strict —
+// даём сумме свой нестрогий LazyMotion с теми же фичами.
+const loadFeatures = () => import("../../components/MotionProvider/features").then((m) => m.default)
 
-SectionTitle.propTypes = { children: PropTypes.node }
-
-// Лист «＋ Трата» (IA §5.2): сумма → на что → подсказка → записать.
-// Фонды — редкий случай, спрятаны за строкой «Оплатить из накоплений».
-export default function Spend({
-    budgets,
-    funds,
-    period,
-    initialSource,
-    onClose,
-    onRecord,
-    rate: SOM_RATE,
-}) {
+// Лист «Новая трата» по макету Figma (22.12.2026): сумма → заметка → «Записать».
+// Выбор «на что», валюта и кейс «не хватает» пока не показываем (решение 22.12.2026) —
+// полная версия лежит в SpendFull.jsx. Трата пишется в последний бюджет (по умолчанию Свободно).
+export default function Spend({ budgets, period, initialSource, onClose, onRecord }) {
     const [raw, setRaw] = useState("")
-    const [currency, setCurrency] = useState("kzt")
-    const [source, setSource] = useState(initialSource)
-    const [fundsOpen, setFundsOpen] = useState(initialSource?.type === "fund")
-    const [cushionOk, setCushionOk] = useState(false)
     const [comment, setComment] = useState("")
+    const [focused, setFocused] = useState(false)
+    const inputRef = useRef(null)
 
-    const amount = toTenge(raw, currency, SOM_RATE)
-    const hint = spendHint({ amount, source, budgets, funds, period, cushionOk })
-    const needsChoice = hint.actions.length > 0
-    const canSubmit = Boolean(amount && source)
+    // Клавиатура сразу: фокус в поле суммы при открытии (на iOS его «передаёт» прокси-поле из index.jsx).
+    useEffect(() => {
+        inputRef.current?.focus({ preventScroll: true })
+    }, [])
 
-    const pick = (next) => {
-        setSource(next)
-        setCushionOk(false)
-    }
+    const amount = Number(raw) || 0
+    const sourceId = initialSource?.type === "budget" ? initialSource.id : FREE_ID
+    const budget = budgets.find((b) => b.id === sourceId) ?? budgets.find((b) => b.id === FREE_ID) ?? budgets[0]
+    const left = (budget?.left ?? 0) - amount
 
-    const submit = (mode = "plain") => {
-        if (!canSubmit) return
-        const rawNum = Number(String(raw).replace(",", ".").replace(/\s/g, ""))
+    const hint = !amount
+        ? t("spendIdle", { payday: period.payday })
+        : left >= 0
+          ? t("spendLeft", { payday: period.payday, amount: fmt(left) })
+          : t("spendShort", { payday: period.payday, amount: fmt(-left) })
+
+    // Кнопка всегда выглядит активной, но без суммы ничего не делает.
+    const submit = () => {
+        if (!amount || !budget) {
+            inputRef.current?.focus({ preventScroll: true })
+            return
+        }
         onRecord({
             amount,
-            source,
-            mode,
+            source: { type: "budget", id: budget.id },
+            mode: "plain",
             comment: comment.trim(),
-            currency: currency === "som" ? "сом" : "₸",
-            rawAmount: rawNum,
-            rate: currency === "som" ? SOM_RATE : 1,
+            currency: "₸",
+            rawAmount: amount,
+            rate: 1,
         })
     }
 
-    const onHintAction = (id) => {
-        if (id === "cushionYes") return setCushionOk(true)
-        if (id === "cushionNo") return pick(null)
-        return submit(id)
-    }
-
-    const isSelected = (type, id) => source?.type === type && source?.id === id
-
     return (
-        <div className={styles.sheet}>
-            <PanelHeader left={<PanelHeader.CloseIcon />} onLeft={onClose}>
-                {t("sheetTitle")}
-            </PanelHeader>
+        <div className={styles.spend}>
+            <div className={styles.spendHead}>
+                <div className={styles.spendTitle}>{t("sheetTitle")}</div>
+                <Tappable as="button" type="button" aria-label={t("closeAria")} className={styles.spendClose} onClick={onClose}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+                        <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+                    </svg>
+                </Tappable>
+            </div>
 
-            <div className={styles.amountBlock}>
-                <div className={styles.amountRow}>
-                    <input
-                        className={styles.amountInput}
-                        style={{ width: `${Math.max(1, (raw ? fmt(Number(raw)) : "0").length) + 0.1}ch` }}
-                        inputMode="numeric"
-                        placeholder={t("amountPlaceholder")}
-                        value={raw ? fmt(Number(raw)) : ""}
-                        onChange={(e) =>
-                            setRaw(e.target.value.replace(/\D/g, "").slice(0, 9))
-                        }
-                        aria-label="Сумма"
-                        autoFocus
-                    />
-                    <span className={styles.amountCurrency}>
-                        {currency === "som" ? "сом" : "₸"}
+            <div className={styles.spendAmountZone}>
+                <div className={cx(styles.spendAmount, !amount && styles.spendAmountBlank)}>
+                    <span className={styles.spendDigits}>
+                        {amount ? (
+                            <LazyMotion features={loadFeatures}>
+                                <Calligraph {...TYPING}>{fmt(amount)}</Calligraph>
+                            </LazyMotion>
+                        ) : (
+                            "0"
+                        )}
                     </span>
+                    {focused && <span className={styles.spendCaret} aria-hidden />}
+                    <span className={styles.spendCurrency}>₸</span>
                 </div>
-                <div className={styles.muted}>
-                    <Text apple={{ variant: "footnote" }} material={{ variant: "caption2" }}>
-                        {currency === "som"
-                            ? t("somHint", { amount: fmt(amount), rate: String(SOM_RATE).replace(".", ",") })
-                            : " "}
-                    </Text>
-                </div>
-                <div className={styles.segment}>
-                    <SegmentedControl
-                        segments={["₸", "сом"]}
-                        onChange={(i) => setCurrency(i === 1 ? "som" : "kzt")}
-                    />
-                </div>
-            </div>
-
-            <SectionTitle>{t("categoryLabel")}</SectionTitle>
-            <div className={styles.chips}>
-                {budgets.map((b) => (
-                    <Chip
-                        key={b.id}
-                        title={b.name}
-                        caption={b.left < 0 ? `−${fmt(-b.left)}` : fmt(b.left)}
-                        active={isSelected("budget", b.id)}
-                        onClick={() => pick({ type: "budget", id: b.id })}
-                    />
-                ))}
-            </div>
-
-            <div className={styles.fundsToggle}>
-                <Cell
-                    onClick={() => setFundsOpen(!fundsOpen)}
-                    end={
-                        <span className={cx(styles.chevron, fundsOpen && styles.chevronOpen)}>
-                            <Cell.Part type="Chevron" />
-                        </span>
-                    }
-                >
-                    <Cell.Text title={t("fundsRow")} description={t("fundsRowCaption")} />
-                </Cell>
-            </div>
-
-            {fundsOpen && (
-                <div className={cx(styles.chips, styles.fundChips)}>
-                    {funds.filter(isSpendable).map((f) => (
-                        <Chip
-                            key={f.id}
-                            title={f.name}
-                            tag={f.note ? t("cushionNote") : undefined}
-                            caption={fmt(f.balance)}
-                            active={isSelected("fund", f.id)}
-                            onClick={() => pick({ type: "fund", id: f.id })}
-                        />
-                    ))}
-                </div>
-            )}
-
-            <div className={cx(styles.hint, styles[`hint_${hint.tone}`])}>
-                <Text apple={{ variant: "callout" }} material={{ variant: "body" }}>
-                    {hint.text}
-                </Text>
-                {needsChoice && (
-                    <div className={styles.hintActions}>
-                        {hint.actions.map((a) => (
-                            <RegularButton
-                                key={a.id}
-                                variant={a.primary ? "filled" : "outlined"}
-                                label={a.label}
-                                onClick={() => onHintAction(a.id)}
-                            />
-                        ))}
-                    </div>
-                )}
-            </div>
-
-            <div className={styles.comment}>
-                <TextField
-                    label={t("commentPlaceholder")}
-                    value={comment}
-                    onChange={setComment}
-                    onClear={() => setComment("")}
+                <div className={styles.spendHint}>{hint}</div>
+                <input
+                    ref={inputRef}
+                    className={styles.spendInput}
+                    value={raw}
+                    onChange={(e) => setRaw(e.target.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 9))}
+                    onFocus={() => setFocused(true)}
+                    onBlur={() => setFocused(false)}
+                    inputMode="numeric"
+                    autoComplete="off"
+                    enterKeyHint="done"
+                    aria-label={t("amountAria")}
                 />
             </div>
 
-            {!needsChoice && (
-                <div className={styles.submit}>
-                    <RegularButton
-                        variant="filled"
-                        label={canSubmit ? t("btnSubmit") : t("btnSubmitDisabledHint")}
-                        isFill
-                        disabled={!canSubmit}
-                        onClick={() => submit()}
-                    />
-                </div>
-            )}
+            <input
+                className={styles.spendNote}
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                placeholder={t("commentPlaceholder")}
+                enterKeyHint="done"
+            />
+
+            <Tappable as="button" type="button" className={styles.spendSubmit} onClick={submit}>
+                {t("btnSubmit")}
+            </Tappable>
         </div>
     )
 }
 
 Spend.propTypes = {
     budgets: PropTypes.array.isRequired,
-    funds: PropTypes.array.isRequired,
     period: PropTypes.object.isRequired,
     initialSource: PropTypes.object,
     onClose: PropTypes.func.isRequired,
     onRecord: PropTypes.func.isRequired,
-    rate: PropTypes.number.isRequired,
 }
