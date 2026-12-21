@@ -49,7 +49,7 @@ const Routes = () => {
             <Switch location={location}>
                 <Route path="/">
                     {kapustaRoute ? (
-                        <Suspense fallback={<PageSkeleton />}>
+                        <Suspense fallback={<kapustaRoute.skeleton />}>
                             <kapustaRoute.component />
                         </Suspense>
                     ) : (
@@ -131,9 +131,17 @@ function AppRoutes() {
     )
 }
 
+// Telegram открывает приложение с #tgWebAppData=… Для роутера это неизвестный путь: он делал
+// редирект на «/», и при запуске проигрывался переход страниц. Считаем такой адрес корнем.
+const useAppLocation = () => {
+    const [location, navigate] = useHashLocation()
+    return [location.startsWith("/tgWebApp") ? "/" : location, navigate]
+}
+useAppLocation.hrefs = useHashLocation.hrefs
+
 export default function AppRouter() {
     return (
-        <Router hook={useHashLocation}>
+        <Router hook={useAppLocation}>
             <AppRoutes />
         </Router>
     )

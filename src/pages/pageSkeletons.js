@@ -39,8 +39,10 @@ import ColorAssetPageSkeleton from "./prototypes/ColorAssetPage/ColorAssetPage.s
 import OnboardingSkeleton from "./prototypes/Onboarding/Onboarding.skeleton"
 import GramWalletSkeleton from "./prototypes/GramWallet/GramWallet.skeleton"
 import BackgroundTestsSkeleton from "./prototypes/ColorChanging/ColorChanging.skeleton"
+import KapustaLoading from "./kapusta/Loading"
 
 const pageSkeletons = {
+    Капуста: KapustaLoading,
     Cell: CellsSkeleton,
     Picker: PickerSkeleton,
     Wheel: WheelSkeleton,

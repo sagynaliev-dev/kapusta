@@ -8,7 +8,6 @@ import Tappable from "../../components/Tappable"
 import { useSnackbar } from "../../components/Snackbar"
 import useModal from "../../hooks/useModal"
 import { SettingsButton, BackButton } from "../../lib/twa"
-import getUser from "../../lib/twa/getUser"
 import { lockVerticalSwipes } from "../../lib/twa/verticalSwipes"
 
 import ChartlineIcon from "../../icons/tabbar/Chartline.svg?react"
@@ -16,6 +15,7 @@ import WalletIcon from "../../icons/tabbar/Wallet.svg?react"
 import ClockIcon from "../../icons/tabbar/Clock.svg?react"
 import CalendarIcon from "./icons/Calendar.svg?react"
 
+import Loading from "./Loading"
 import Pulse from "./Pulse"
 import History from "./History"
 import Funds from "./Funds"
@@ -35,14 +35,8 @@ import { applySpend } from "./spendHint"
 import { fmt } from "./money"
 import { t } from "./texts"
 
-import demoAvatar from "./icons/avatar-demo.png"
+import avatar from "./icons/avatar.png"
 import * as styles from "./Kapusta.module.scss"
-
-// Аватар из Telegram; вне Telegram (демо, превью) — аватарка из макета.
-function Avatar() {
-    const photo = getUser()?.photo_url
-    return <img src={photo || demoAvatar} alt="" />
-}
 
 const TABS = [
     { id: "pulse", label: t("tabPulse"), icon: <ChartlineIcon /> },
@@ -228,21 +222,20 @@ function KapustaApp() {
     const notYet = (what) => () =>
         snackbar.show({ title: t("notYetToast", { what }) })
 
-    // С API до первого ответа сервера — состояние загрузки, без мок-цифр.
+    // С API до первого ответа сервера — экран загрузки, без мок-цифр.
+    if (!store.ready && !store.syncError) return <Loading />
     if (!store.ready) {
         return (
             <Page mode="secondary">
                 <div className={styles.screen}>
                     <div className={styles.screenHead}>
                         <Text apple={{ variant: "title1", weight: "bold" }} material={{ variant: "title1", weight: "medium" }}>
-                            {store.syncError ? t("loadErrorText") : t("loadingText")}
+                            {t("loadErrorText")}
                         </Text>
                     </div>
-                    {store.syncError && (
-                        <div className={styles.submit}>
-                            <RegularButton variant="filled" label={t("loadRetry")} isFill onClick={store.retry} />
-                        </div>
-                    )}
+                    <div className={styles.submit}>
+                        <RegularButton variant="filled" label={t("loadRetry")} isFill onClick={store.retry} />
+                    </div>
                 </div>
             </Page>
         )
@@ -286,7 +279,7 @@ function KapustaApp() {
                             className={cx(styles.glassButton, styles.avatarButton)}
                             onClick={handlers.settings.open}
                         >
-                            <Avatar />
+                            <img src={avatar} alt="" />
                         </Tappable>
                     }
                 />

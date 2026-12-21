@@ -1,0 +1,12 @@
+.root {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: #fff;
+}
+
+.sticker {
+    width: 160px;
+    height: 160px;
+}
