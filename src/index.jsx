@@ -6,6 +6,9 @@ import AppearanceProvider from "./hooks/AppearanceProvider"
 import DeviceProvider from "./hooks/DeviceProvider"
 import MotionProvider from "./components/MotionProvider"
 import { SnackbarProvider } from "./components/Snackbar"
+import { ensureFreshVersion } from "./lib/freshVersion"
+
+ensureFreshVersion()
 
 const root = createRoot(document.getElementById("root"))
 root.render(
