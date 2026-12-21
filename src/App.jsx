@@ -37,6 +37,13 @@ const patchBackButton = () => {
 patchBackButton()
 WebApp.ready()
 
+// Капуста: на телефоне сразу на весь экран, а не шторкой. Полный экран — с Bot API 8.0;
+// на десктопе Telegram только разворачиваем по высоте.
+WebApp.expand?.()
+if (["ios", "android"].includes(WebApp.platform) && WebApp.isVersionAtLeast?.("8.0")) {
+    WebApp.requestFullscreen?.()
+}
+
 function App() {
     useEffect(() => {
         initializeViewTransitions()
