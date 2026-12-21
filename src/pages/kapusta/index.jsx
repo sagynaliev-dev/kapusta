@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import cx from "clsx"
 
 import Page from "../../components/Page"
@@ -9,6 +9,7 @@ import { useSnackbar } from "../../components/Snackbar"
 import useModal from "../../hooks/useModal"
 import { SettingsButton } from "../../lib/twa"
 import getUser from "../../lib/twa/getUser"
+import { lockVerticalSwipes } from "../../lib/twa/verticalSwipes"
 
 import ChartlineIcon from "../../icons/tabbar/Chartline.svg?react"
 import WalletIcon from "../../icons/tabbar/Wallet.svg?react"
@@ -71,6 +72,8 @@ function KapustaApp() {
     const [ritualStep, setRitualStep] = useState(0)
     const [openFund, setOpenFund] = useState(null)
     const [tab, setTab] = useState(0)
+    // Полный экран: свайп вниз «закрыть» в Telegram съедает скролл экранов — выключаем.
+    useEffect(() => lockVerticalSwipes(), [])
     const [presetId, setPresetId] = useState("now")
     // Песочница демо-состояний (?demo=1): живёт только в памяти, стор не трогает.
     const [sandbox, setSandbox] = useState(null)
@@ -225,7 +228,7 @@ function KapustaApp() {
     }
 
     return (
-        <Page mode="secondary">
+        <Page mode="secondary" headerColor={TABS[tab].id === "pulse" ? "1a1b1b" : undefined}>
             <SettingsButton onClick={handlers.settings.open} />
             {TABS[tab].id !== "pulse" && DEMO && (
                 <div className={styles.topBar}>

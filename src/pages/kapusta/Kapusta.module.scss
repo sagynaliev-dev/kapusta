@@ -1,14 +1,28 @@
 $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
+/* Полный экран Telegram: сверху статус-бар (safe-area) и кнопки Telegram (content-safe-area) */
+:root {
+    --kap-top: calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px));
+}
+
 .screen {
+    padding-top: var(--kap-top);
     padding-bottom: calc(120px + env(safe-area-inset-bottom));
+
+    /* у Пульса отступ внутри тёмной шапки */
+    &:has(> .hero) {
+        padding-top: 0;
+    }
 }
 
 .topBar {
     display: flex;
     justify-content: flex-end;
-    padding: calc(var(--tg-content-safe-area-inset-top, 0px) + 8px)
-        var(--side-padding) 0;
+    padding: calc(var(--kap-top) + 8px) var(--side-padding) 0;
+
+    + .screen {
+        padding-top: 0;
+    }
 }
 
 .demoButton {
@@ -37,7 +51,7 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
 /* Главная цифра: тёмная шапка с узором (макет Figma 21.12.2026, кадр «Пульс» 390×844) */
 .hero {
-    --hero-top: calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px));
+    --hero-top: var(--kap-top);
 
     position: relative;
     display: flex;
