@@ -1,1 +1,0 @@
-import{r as e}from"./rolldown-runtime.BLXQ4ufn.js";import{a as t}from"./react.Dee0V5nA.js";var n=e(t(),1);function r(e,t,{enabled:r=!0}={}){let i=n.useRef(t);n.useEffect(()=>{i.current=t}),n.useEffect(()=>{if(!r)return;let t=e.current;if(!t)return;let n=new ResizeObserver(e=>{i.current(e[0])});return n.observe(t),()=>n.disconnect()},[e,r])}export{r as t};
