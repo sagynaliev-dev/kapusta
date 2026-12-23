@@ -1186,23 +1186,3 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     line-height: 18px;
     letter-spacing: -0.08px;
 }
-
-/* Стекло на CSS: блик по канту. Без backdrop-filter — под этими элементами ровный фон, на скролле ничего не считается. */
-.ritualButton,
-.spendSubmit,
-.plus {
-    box-shadow:
-        inset 0 1px 1px rgb(255 255 255 / 45%),
-        inset 0 -1px 1px rgb(255 255 255 / 20%),
-        0 4px 16px rgb(0 139 255 / 18%);
-}
-
-.ritualClose,
-.spendNote,
-.chip:not(.chipActive) {
-    background: rgb(255 255 255 / 70%);
-    box-shadow:
-        inset 0 0 0 0.5px rgb(0 0 0 / 8%),
-        inset 0 1px 1px #fff,
-        0 4px 16px rgb(0 0 0 / 5%);
-}
