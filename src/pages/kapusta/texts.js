@@ -4,6 +4,10 @@
 
 export const T = {
     sheetTitle: "Новая трата",
+    entryTitle: "Новая запись",
+    kindSpend: "Расход",
+    kindIncome: "Доход",
+    incomeAmount: "+{amount}\u00a0₸",
     amountPlaceholder: "0",
     somHint: "≈ {amount} ₸ (1 сом = {rate} ₸)",
     categoryLabel: "На что",
@@ -59,7 +63,7 @@ export const T = {
     ritualName: "Ритуал выплаты",
     tabPulse: "Пульс",
     tabAhead: "Впереди",
-    plusAria: "Добавить трату",
+    plusAria: "Добавить запись",
     coverToast: "Покрыто {amount} ₸ из Свободно",
     notYetToast: "{what} — появится в следующей версии прототипа",
     stubText: "{tab} — появится в следующей версии",

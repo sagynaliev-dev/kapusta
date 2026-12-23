@@ -31,7 +31,7 @@ import { PRESETS, FREE_ID, initialFunds, initialDreams } from "./data"
 import Text from "../../components/Text"
 import { RegularButton } from "../../components/Button"
 import { StoreProvider, useStore } from "./store/StoreContext"
-import { applySpend } from "./spendHint"
+import { applySpend, applyIncome } from "./spendHint"
 import { fmt } from "./money"
 import { t } from "./texts"
 
@@ -159,6 +159,29 @@ function KapustaApp() {
             type: "success",
             duration: 5000,
             action: { label: t("toastUndo"), onClick: () => store.deleteTransaction(id) },
+        })
+    }
+
+    // Доход — запись с минусовой суммой в «Свободно»: таблица и API те же, что у траты.
+    const recordIncome = ({ amount, comment }) => {
+        const next = applyIncome({ budgets: data.budgets, amount })
+        const source = { type: "budget", id: FREE_ID }
+        closeSpend()
+        let undo
+        if (sandbox) {
+            const prev = sandbox
+            const entry = { id: `n${Date.now()}`, title: comment || t("kindIncome"), source, amount: -amount, covered: 0, day: "today" }
+            setSandbox({ ...sandbox, data: { ...data, budgets: next.budgets, spends: [entry, ...data.spends] } })
+            undo = () => setSandbox(prev)
+        } else {
+            const id = store.addTransaction({ amountKzt: -amount, amount: -amount, budgetId: FREE_ID, note: comment })
+            undo = () => store.deleteTransaction(id)
+        }
+        snackbar.show({
+            title: next.toast,
+            type: "success",
+            duration: 5000,
+            action: { label: t("toastUndo"), onClick: undo },
         })
     }
 
@@ -328,6 +351,7 @@ function KapustaApp() {
                     period={data.period}
                     initialSource={spendSource}
                     onRecord={record}
+                    onIncome={recordIncome}
                 />
             </div>
             {spendScreen && <BackButton onClick={closeSpend} />}

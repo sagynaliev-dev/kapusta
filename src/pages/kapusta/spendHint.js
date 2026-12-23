@@ -83,6 +83,13 @@ export function spendHint({ amount, source, budgets, funds, period, cushionOk })
     }
 }
 
+// Доход падает в «Свободно»: растут и остаток, и лимит, чтобы не было «150 из 100».
+export function applyIncome({ budgets, amount }) {
+    const next = budgets.map((b) => (b.id === FREE_ID ? { ...b, plan: b.plan + amount, left: b.left + amount } : { ...b }))
+    const free = next.find((b) => b.id === FREE_ID)
+    return { budgets: next, toast: t("toastOk", { categoryLoc: free.loc, amount: fmtSigned(free.left) }) }
+}
+
 // Применяет трату к состоянию. Возвращает новые budgets/funds и текст тоста.
 export function applySpend({ budgets, funds, amount, source, mode }) {
     const nextBudgets = budgets.map((b) => ({ ...b }))

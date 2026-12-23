@@ -55,7 +55,8 @@ const amountEm = (text) => {
 // Лист «Новая трата» по макету Figma (22.12.2026): сумма → заметка → «Записать».
 // Выбор «на что», валюта и кейс «не хватает» пока не показываем (решение 22.12.2026) —
 // полная версия лежит в SpendFull.jsx. Трата пишется в последний бюджет (по умолчанию Свободно).
-export default function Spend({ open, inputRef, budgets, period, initialSource, onRecord }) {
+export default function Spend({ open, inputRef, budgets, period, initialSource, onRecord, onIncome }) {
+    const [kind, setKind] = useState("spend")
     const [raw, setRaw] = useState("")
     const [comment, setComment] = useState("")
     const [focused, setFocused] = useState(false)
@@ -66,15 +67,18 @@ export default function Spend({ open, inputRef, budgets, period, initialSource, 
     useEffect(() => {
         if (open) inputRef.current?.focus({ preventScroll: true })
         else {
+            setKind("spend")
             setRaw("")
             setComment("")
         }
     }, [open, inputRef])
 
     const amount = Number(raw) || 0
-    const sourceId = initialSource?.type === "budget" ? initialSource.id : FREE_ID
+    const income = kind === "income"
+    // доход всегда падает в «Свободно»
+    const sourceId = !income && initialSource?.type === "budget" ? initialSource.id : FREE_ID
     const budget = budgets.find((b) => b.id === sourceId) ?? budgets.find((b) => b.id === FREE_ID) ?? budgets[0]
-    const left = (budget?.left ?? 0) - amount
+    const left = (budget?.left ?? 0) + (income ? amount : -amount)
 
     const hint = !amount
         ? t("spendIdle", { payday: period.payday })
@@ -86,6 +90,10 @@ export default function Spend({ open, inputRef, budgets, period, initialSource, 
     const submit = () => {
         if (!amount || !budget) {
             inputRef.current?.focus({ preventScroll: true })
+            return
+        }
+        if (income) {
+            onIncome({ amount, comment: comment.trim() })
             return
         }
         onRecord({
@@ -102,7 +110,17 @@ export default function Spend({ open, inputRef, budgets, period, initialSource, 
     return (
         <div className={styles.spend} style={{ height }}>
             <div className={styles.spendHead}>
-                <div className={styles.spendTitle}>{t("sheetTitle")}</div>
+                <div className={styles.spendTitle}>{t("entryTitle")}</div>
+            </div>
+
+            {/* preventDefault — чтобы тап по переключателю не забирал фокус и клавиатура не закрывалась */}
+            <div className={styles.spendKind} onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()}>
+                <span className={cx(styles.spendKindThumb, income && styles.spendKindThumbEnd)} aria-hidden />
+                {["spend", "income"].map((id) => (
+                    <button key={id} type="button" aria-pressed={kind === id} onClick={() => setKind(id)}>
+                        {t(id === "spend" ? "kindSpend" : "kindIncome")}
+                    </button>
+                ))}
             </div>
 
             <div className={styles.spendAmountZone}>
@@ -159,4 +177,5 @@ Spend.propTypes = {
     period: PropTypes.object.isRequired,
     initialSource: PropTypes.object,
     onRecord: PropTypes.func.isRequired,
+    onIncome: PropTypes.func.isRequired,
 }

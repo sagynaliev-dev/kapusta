@@ -65,6 +65,12 @@ export function deriveBudgets(state) {
     const free = by[FREE_ID]
     for (const x of live(state)) {
         if (x.date < halfStart) continue
+        // доход — запись с минусовой суммой: пополняет «Свободно» вместе с лимитом
+        if (x.amountKzt < 0) {
+            free.plan -= x.amountKzt
+            free.left -= x.amountKzt
+            continue
+        }
         const covered = x.covered ?? 0
         if (x.fundId) {
             free.left -= covered
@@ -91,7 +97,7 @@ export function deriveSpends(state, funds, budgets) {
         .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt?.localeCompare(a.createdAt ?? "") || 0)
         .map((x) => ({
             id: x.id,
-            title: x.note || name[x.fundId ?? x.budgetId] || "",
+            title: x.note || (x.amountKzt < 0 ? t("kindIncome") : name[x.fundId || x.budgetId]) || "",
             source: x.fundId ? { type: "fund", id: x.fundId } : { type: "budget", id: budgets.some((b) => b.id === x.budgetId) ? x.budgetId : FREE_ID },
             amount: x.amountKzt,
             covered: x.covered ?? 0,
@@ -159,7 +165,7 @@ export function derive(state) {
     const feed = deriveFeed(state, funds, today)
     const spendTotals = {}
     for (const x of live(state)) {
-        if (x.date < state.halfStart || x.fundId) continue
+        if (x.date < state.halfStart || x.fundId || x.amountKzt < 0) continue
         const id = budgets.some((b) => b.id === x.budgetId) ? x.budgetId : FREE_ID
         spendTotals[id] = (spendTotals[id] ?? 0) + x.amountKzt
     }

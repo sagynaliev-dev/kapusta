@@ -792,7 +792,51 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     line-height: 22px;
 }
 
-/* от шапки до поля заметки 325 px, сумма начинается через 139 px — как в макете */
+/* переключатель Расход / Доход — макет Figma 9031:742 */
+.spendKind {
+    position: relative;
+    display: grid;
+    flex: none;
+    grid-template-columns: 1fr 1fr;
+    align-self: center;
+    width: 172px;
+    height: 41px;
+    margin-top: 22px;
+    padding: 3px;
+    border-radius: 1000px;
+    background: rgb(255 255 255 / 80%);
+    box-shadow:
+        inset 0 0 0 1px #fff,
+        0 8px 24px rgb(0 0 0 / 8%);
+
+    button {
+        position: relative;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: #000;
+        font: inherit;
+        font-size: 14px;
+        font-weight: 500;
+    }
+}
+
+.spendKindThumb {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 83px;
+    height: 35px;
+    border-radius: 1000px;
+    background: rgb(0 0 0 / 10%);
+    transition: transform 0.25s ease;
+}
+
+.spendKindThumbEnd {
+    transform: translateX(100%);
+}
+
+/* сумма начинается на 209 px от верха — как в макете */
 .spendAmountZone {
     position: relative;
     container-type: inline-size;
@@ -802,7 +846,7 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     align-items: center;
     justify-content: center;
     min-height: 0;
-    padding-bottom: 24px;
+    padding-top: 10px;
     text-align: center;
 }
 

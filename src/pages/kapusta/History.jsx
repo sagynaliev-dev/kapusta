@@ -26,9 +26,9 @@ export default function History({ data, funds, onSpend, onPrevious }) {
             days.push(group)
         }
         group.items.push(s)
-        group.total += s.amount
+        group.total += Math.max(0, s.amount)
     }
-    const total = spends.reduce((sum, s) => sum + s.amount, 0)
+    const total = spends.reduce((sum, s) => sum + Math.max(0, s.amount), 0)
 
     const describe = (s) => {
         const base =
@@ -83,7 +83,7 @@ export default function History({ data, funds, onSpend, onPrevious }) {
                     {days.map((d) => (
                         <SectionList.Item
                             key={d.day}
-                            header={`${dayLabel(d.day)} · ${t("dayTotal", { amount: fmt(d.total) })}`}
+                            header={d.total ? `${dayLabel(d.day)} · ${t("dayTotal", { amount: fmt(d.total) })}` : dayLabel(d.day)}
                         >
                             {d.items.map((s) => (
                                 <Cell
@@ -91,7 +91,7 @@ export default function History({ data, funds, onSpend, onPrevious }) {
                                     onClick={() => onSpend(s)}
                                     end={
                                         <Cell.End
-                                            label={t("spendAmount", { amount: fmt(s.amount) })}
+                                            label={t(s.amount < 0 ? "incomeAmount" : "spendAmount", { amount: fmt(Math.abs(s.amount)) })}
                                         />
                                     }
                                 >
