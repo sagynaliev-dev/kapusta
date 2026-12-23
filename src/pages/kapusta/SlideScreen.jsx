@@ -1,4 +1,3 @@
-import { createPortal } from "react-dom"
 import PropTypes from "prop-types"
 import { AnimatePresence } from "motion/react"
 import * as m from "motion/react-m"
@@ -12,7 +11,7 @@ const SLIDE = { duration: 0.35, ease: [0.32, 0.72, 0, 1] }
 // Отдельный экран, который выезжает справа. Уезжая, держит последний кадр (AnimatePresence):
 // данные под ним уже могли смениться — Ритуал завершён, половина новая.
 export default function SlideScreen({ open, children }) {
-    return createPortal(
+    return (
         <AnimatePresence>
             {open && (
                 <m.div
@@ -25,8 +24,7 @@ export default function SlideScreen({ open, children }) {
                     {children}
                 </m.div>
             )}
-        </AnimatePresence>,
-        document.body
+        </AnimatePresence>
     )
 }
 

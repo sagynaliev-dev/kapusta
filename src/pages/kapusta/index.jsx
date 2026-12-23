@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react"
-import { createPortal } from "react-dom"
 import cx from "clsx"
-import { GlassScene, GlassTab, GlassTabBar, preloadGlassEngine } from "@moerat/liquid-glass/react"
 
 import Page from "../../components/Page"
+import TabBar from "../../components/TabBar"
 import ModalView from "../../components/ModalView"
 import Tappable from "../../components/Tappable"
 import { useSnackbar } from "../../components/Snackbar"
@@ -38,9 +37,6 @@ import { t } from "./texts"
 
 import avatar from "./icons/avatar.png"
 import * as styles from "./Kapusta.module.scss"
-
-// Движок стекла грузим заранее: таббар рисуется стеклом с первых кадров.
-preloadGlassEngine()
 
 const TABS = [
     { id: "pulse", label: t("tabPulse"), icon: <ChartlineIcon /> },
@@ -271,110 +267,93 @@ function KapustaApp() {
     return (
         <Page mode="secondary" headerColor={TABS[tab].id === "pulse" && !spendScreen && !ritualScreen ? "1a1b1b" : undefined}>
             <SettingsButton onClick={handlers.settings.open} />
-            {/* Стекло снимает только прокрутку вкладки. Экраны поверх и модалки — порталами в body:
-                иначе движок переснимает страницу на каждый кадр их анимаций. */}
-            <GlassScene captureClosest="[data-page-scroll]" appearance="light" adaptive={false}>
-                {TABS[tab].id !== "pulse" && DEMO && (
-                    <div className={styles.topBar}>
-                        <Tappable
-                            as="button"
-                            type="button"
-                            className={styles.demoButton}
-                            onClick={handlers.demo.open}
-                        >
-                            {t("demoButton")}
-                        </Tappable>
-                    </div>
-                )}
-
-                {TABS[tab].id === "pulse" && (
-                    <Pulse
-                        data={data}
-                        onBudget={(b) => openSpend({ type: "budget", id: b.id })}
-                        onRitual={() => setRitualScreen(true)}
-                        ritualStep={ritualStep}
-                        onCover={coverFromFree}
-                        headerStart={
-                            DEMO && (
-                                <Tappable as="button" type="button" className={styles.glassButton} onClick={handlers.demo.open}>
-                                    {t("demoButton")}
-                                </Tappable>
-                            )
-                        }
-                        headerEnd={
-                            <Tappable
-                                as="button"
-                                type="button"
-                                aria-label={t("settingsAria")}
-                                className={cx(styles.glassButton, styles.avatarButton)}
-                                onClick={handlers.settings.open}
-                            >
-                                <img src={avatar} alt="" />
-                            </Tappable>
-                        }
-                    />
-                )}
-                {TABS[tab].id === "history" && (
-                    <History
-                        data={data}
-                        funds={funds}
-                        onSpend={() => snackbar.show({ title: t("editSoonToast") })}
-                        onPrevious={notYet(t("previousHalves"))}
-                    />
-                )}
-                {TABS[tab].id === "funds" && (
-                    <Funds
-                        funds={funds}
-                        dreams={sandbox ? initialDreams() : store.state.dreams}
-                        period={data.period}
-                        onOpen={(f) => {
-                            setOpenFund(f.id)
-                            handlers.fund.open()
-                        }}
-                    />
-                )}
-                {TABS[tab].id === "ahead" && <Ahead funds={funds} period={data.period} tabLabel={TABS[tab].label} />}
-
-                <div className={styles.dock}>
-                    {/* WebGL-стекло только у таббара: каждая такая поверхность перерисовывается на каждый кадр скролла.
-                        adaptive выключен — не перекрашивается над тёмной шапкой.
-                        labelsInGlass выключен — в 0.1.0 SVG-иконки в стекле не видны до первой перерисовки. */}
-                    <GlassTabBar
-                        labelsInGlass={false}
-                        className={styles.tabbar}
-                        value={TABS[tab].id}
-                        onValueChange={(id) => setTab(TABS.findIndex((x) => x.id === id))}
-                    >
-                        {TABS.map((x) => (
-                            <GlassTab key={x.id} value={x.id} icon={x.icon} label={x.label} />
-                        ))}
-                    </GlassTabBar>
+            {TABS[tab].id !== "pulse" && DEMO && (
+                <div className={styles.topBar}>
                     <Tappable
                         as="button"
                         type="button"
-                        aria-label={t("plusAria")}
-                        className={styles.plus}
-                        onClick={() => openSpend()}
+                        className={styles.demoButton}
+                        onClick={handlers.demo.open}
                     >
-                        <span className={styles.plusIcon} />
+                        {t("demoButton")}
                     </Tappable>
                 </div>
-            </GlassScene>
-
-            {createPortal(
-                <div className={cx(styles.spendScreen, spendScreen && styles.spendScreenOpen)} aria-hidden={!spendScreen}>
-                    <Spend
-                        open={spendScreen}
-                        inputRef={spendInputRef}
-                        budgets={data.budgets}
-                        period={data.period}
-                        initialSource={spendSource}
-                        onRecord={record}
-                        onIncome={recordIncome}
-                    />
-                </div>,
-                document.body
             )}
+
+            {TABS[tab].id === "pulse" && (
+                <Pulse
+                    data={data}
+                    onBudget={(b) => openSpend({ type: "budget", id: b.id })}
+                    onRitual={() => setRitualScreen(true)}
+                    ritualStep={ritualStep}
+                    onCover={coverFromFree}
+                    headerStart={
+                        DEMO && (
+                            <Tappable as="button" type="button" className={styles.glassButton} onClick={handlers.demo.open}>
+                                {t("demoButton")}
+                            </Tappable>
+                        )
+                    }
+                    headerEnd={
+                        <Tappable
+                            as="button"
+                            type="button"
+                            aria-label={t("settingsAria")}
+                            className={cx(styles.glassButton, styles.avatarButton)}
+                            onClick={handlers.settings.open}
+                        >
+                            <img src={avatar} alt="" />
+                        </Tappable>
+                    }
+                />
+            )}
+            {TABS[tab].id === "history" && (
+                <History
+                    data={data}
+                    funds={funds}
+                    onSpend={() => snackbar.show({ title: t("editSoonToast") })}
+                    onPrevious={notYet(t("previousHalves"))}
+                />
+            )}
+            {TABS[tab].id === "funds" && (
+                <Funds
+                    funds={funds}
+                    dreams={sandbox ? initialDreams() : store.state.dreams}
+                    period={data.period}
+                    onOpen={(f) => {
+                        setOpenFund(f.id)
+                        handlers.fund.open()
+                    }}
+                />
+            )}
+            {TABS[tab].id === "ahead" && <Ahead funds={funds} period={data.period} tabLabel={TABS[tab].label} />}
+
+            <div className={styles.dock}>
+                <div className={styles.tabbarWrap}>
+                    <TabBar tabs={TABS} onChange={setTab} />
+                </div>
+                <Tappable
+                    as="button"
+                    type="button"
+                    aria-label={t("plusAria")}
+                    className={styles.plus}
+                    onClick={() => openSpend()}
+                >
+                    <span className={styles.plusIcon} />
+                </Tappable>
+            </div>
+
+            <div className={cx(styles.spendScreen, spendScreen && styles.spendScreenOpen)} aria-hidden={!spendScreen}>
+                <Spend
+                    open={spendScreen}
+                    inputRef={spendInputRef}
+                    budgets={data.budgets}
+                    period={data.period}
+                    initialSource={spendSource}
+                    onRecord={record}
+                    onIncome={recordIncome}
+                />
+            </div>
             {spendScreen && <BackButton onClick={closeSpend} />}
 
             <ModalView isOpen={modals.spend} onClose={handlers.spend.close}>

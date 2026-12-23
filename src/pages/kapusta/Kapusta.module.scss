@@ -356,23 +356,20 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     pointer-events: none;
 }
 
-.tabbar {
-    --lg-tab-icon-size: 32px;
-    --lg-tab-gap: 0;
-    --lg-segment-height: 56px;
-    --lg-tab-selected-color: var(--tg-theme-accent-text-color);
-
+.tabbarWrap {
     position: absolute;
-    right: 93px;
-    bottom: var(--bottom-clearance, 21px);
-    left: 21px;
-    width: auto;
-    background: rgb(from var(--tg-theme-section-bg-color) r g b / 70%);
-    color: var(--tg-theme-text-color);
+    inset: 0 72px 0 0;
     pointer-events: auto;
 
-    svg path {
-        fill: currentcolor;
+    > * {
+        :global(body.apple) & {
+            right: 8px;
+        }
+
+        :global(body.material) & {
+            right: 8px;
+            width: auto;
+        }
     }
 }
 
@@ -1208,8 +1205,4 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
         inset 0 0 0 0.5px rgb(0 0 0 / 8%),
         inset 0 1px 1px #fff,
         0 4px 16px rgb(0 0 0 / 5%);
-}
-
-.tabbar[data-lg-entered]:not([data-lg-fallback]) {
-    background: transparent;
 }
