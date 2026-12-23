@@ -49,7 +49,7 @@ function merge(state, server) {
     const payIds = new Set((server.payments ?? []).map((p) => p.id))
     const hasSettings = server.settings && Array.isArray(server.settings.income)
     const funds = Array.isArray(server.funds) ? server.funds.filter((f) => !isTrue(f.archived)).map((f) => normalizeFund(f)) : state.funds
-    const debts = Array.isArray(server.debts) ? server.debts.map(normalizeDebt) : state.debts
+    const debts = Array.isArray(server.debts) ? server.debts.map((d) => normalizeDebt(d)).filter((d) => d.payments !== 0) : state.debts
     const ritualPending = ritualIds.size > 0
     return {
         ...state,

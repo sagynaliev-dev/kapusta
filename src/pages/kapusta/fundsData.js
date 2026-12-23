@@ -60,18 +60,31 @@ export const initialDebts = () => [
     { id: "debt1", name: "Кредит", left: 100000, currency: "₸", payments: 5, payment: 20000 },
 ]
 
+// Сколько ежемесячных платежей осталось: последний — endDate, остальные в то же число.
+// Платёж сегодняшнего дня ещё считается предстоящим. Нет даты — null.
+function paymentsUntil(endDate, today) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(endDate ?? ""))
+    if (!m) return null
+    const months = (Number(m[1]) - today.getFullYear()) * 12 + Number(m[2]) - 1 - today.getMonth()
+    return Math.max(0, months + (Number(m[3]) >= today.getDate() ? 1 : 0))
+}
+
 // Долг из листа «Долги» (id, title, total, left, currency, monthly, endDate).
-export function normalizeDebt(row) {
+// Остаток убывает сам по endDate; left из листа — верхняя граница (график ещё не начался или гасил досрочно).
+export function normalizeDebt(row, today = new Date()) {
     const cur = String(row.currency ?? "")
     const currency = /kgs|сом/i.test(cur) ? "сом" : /kzt|₸|тенге/i.test(cur) || !cur ? "₸" : cur
-    const left = Number(row.left) || 0
+    const total = Number(row.left) || 0
     const monthly = Number(row.monthly) || 0
+    const byDate = monthly ? paymentsUntil(row.endDate, today) : null
+    const payments = monthly ? Math.min(Math.ceil(total / monthly), byDate ?? Infinity) : 0
+    const left = monthly ? Math.min(total, payments * monthly) : total
     return {
         id: String(row.id),
         name: String(row.title ?? ""),
         left,
         currency,
-        ...(monthly ? { payment: monthly, payments: Math.max(1, Math.ceil(left / monthly)) } : { unknownTerm: true }),
+        ...(monthly ? { payment: monthly, payments } : { unknownTerm: true }),
     }
 }
 
