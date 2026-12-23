@@ -1,1 +1,0 @@
-import{t as e}from"./drag.C9vzAfng.js";import{n as t,r as n,t as r}from"./MeasureLayout.zuQeGl28.js";import{a as i,i as a,t as o}from"./gestures.BLd8k5L5.js";import{t as s}from"./exit.CFb0K1qX.js";var c=Object.assign({},Object.assign({renderer:i},{animation:{Feature:a},exit:{Feature:s}},o),e,{layout:{ProjectionNode:n,MeasureLayout:r,Lifecycle:t}});export{c as default};

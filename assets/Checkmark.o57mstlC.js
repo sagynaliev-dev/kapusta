@@ -1,1 +1,0 @@
-import"./rolldown-runtime.BLXQ4ufn.js";import{a as e,n as t}from"./react.lI4-6opT.js";e();var n=t(),r=e=>n.jsx(`svg`,{width:28,height:28,viewBox:`0 0 28 28`,fill:`none`,xmlns:`http://www.w3.org/2000/svg`,...e,children:n.jsx(`path`,{d:`M6 15L11.5 20.5L22 9`,stroke:`#000`,strokeWidth:2,strokeLinecap:`round`,strokeLinejoin:`round`})});export{r as t};
