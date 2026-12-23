@@ -3,13 +3,14 @@ import PropTypes from "prop-types"
 import cx from "clsx"
 import { Calligraph } from "calligraph"
 import { LazyMotion } from "motion/react"
+import { GlassButton, GlassSegmented, GlassSegmentedItem, GlassSurface } from "@moerat/liquid-glass/react"
 
-import Tappable from "../../components/Tappable"
 import WebApp from "../../lib/twa"
 
 import { fmt } from "./money"
 import { FREE_ID } from "./data"
 import { t } from "./texts"
+import { ACCENT_GLASS } from "./glass"
 
 import * as styles from "./Kapusta.module.scss"
 
@@ -114,14 +115,19 @@ export default function Spend({ open, inputRef, budgets, period, initialSource, 
             </div>
 
             {/* preventDefault — чтобы тап по переключателю не забирал фокус и клавиатура не закрывалась */}
-            <div className={styles.spendKind} onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()}>
-                <span className={cx(styles.spendKindThumb, income && styles.spendKindThumbEnd)} aria-hidden />
+            <GlassSegmented
+                kind="radio"
+                value={kind}
+                onValueChange={setKind}
+                className={styles.spendKind}
+                onMouseDown={(e) => e.preventDefault()}
+            >
                 {["spend", "income"].map((id) => (
-                    <button key={id} type="button" aria-pressed={kind === id} onClick={() => setKind(id)}>
+                    <GlassSegmentedItem key={id} value={id}>
                         {t(id === "spend" ? "kindSpend" : "kindIncome")}
-                    </button>
+                    </GlassSegmentedItem>
                 ))}
-            </div>
+            </GlassSegmented>
 
             <div className={styles.spendAmountZone}>
                 <div
@@ -155,17 +161,19 @@ export default function Spend({ open, inputRef, budgets, period, initialSource, 
                 />
             </div>
 
-            <input
-                className={styles.spendNote}
-                value={comment}
-                onChange={(e) => setComment(e.target.value)}
-                placeholder={t("commentPlaceholder")}
-                enterKeyHint="done"
-            />
+            <GlassSurface className={styles.spendNoteGlass} radius="capsule">
+                <input
+                    className={styles.spendNote}
+                    value={comment}
+                    onChange={(e) => setComment(e.target.value)}
+                    placeholder={t("commentPlaceholder")}
+                    enterKeyHint="done"
+                />
+            </GlassSurface>
 
-            <Tappable as="button" type="button" className={styles.spendSubmit} onClick={submit}>
+            <GlassButton {...ACCENT_GLASS} className={styles.spendSubmit} onClick={submit}>
                 {t("btnSubmit")}
-            </Tappable>
+            </GlassButton>
         </div>
     )
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import PropTypes from "prop-types"
 import * as m from "motion/react-m"
 import { useReducedMotion } from "motion/react"
+import { GlassSurface } from "@moerat/liquid-glass/react"
 import WebApp from "../../lib/twa"
 import { SPRING } from "../../utils/animations"
 import Snackbar, { triggerShape } from "./Snackbar"
@@ -106,7 +107,11 @@ const SnackbarItem = ({ item, onDismiss }) => {
     }
 
     return (
-        <m.div
+        <GlassSurface
+            floating
+            appearance="dark"
+            tint="rgb(45 45 45 / 80%)"
+            render={<m.div />}
             className={styles.item}
             initial={initial}
             animate={animate}
@@ -126,7 +131,7 @@ const SnackbarItem = ({ item, onDismiss }) => {
                 link={wrapTrigger(link)}
                 action={wrapTrigger(action)}
             />
-        </m.div>
+        </GlassSurface>
     )
 }
 

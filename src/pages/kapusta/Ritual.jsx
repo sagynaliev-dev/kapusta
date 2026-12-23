@@ -1,8 +1,8 @@
 import { useState } from "react"
 import PropTypes from "prop-types"
 import cx from "clsx"
+import { GlassButton } from "@moerat/liquid-glass/react"
 
-import Tappable from "../../components/Tappable"
 import { RegularButton } from "../../components/Button"
 import { useSnackbar } from "../../components/Snackbar"
 
@@ -14,6 +14,7 @@ import {
     StepSummary,
 } from "./RitualSteps"
 import { t } from "./texts"
+import { ACCENT_GLASS } from "./glass"
 import { totalPlan } from "./money"
 import { splitExtra, splitReserve, claudeSummary } from "./ritualData"
 import { fundShortfalls } from "./aheadData"
@@ -105,15 +106,13 @@ export default function Ritual({
                 <div className={styles.spendTitle}>
                     {t("ritualScreenTitle")}
                 </div>
-                <Tappable
-                    as="button"
-                    type="button"
+                <GlassButton
                     className={styles.ritualClose}
                     aria-label={t("closeAria")}
                     onClick={onClose}
                 >
                     <XmarkIcon />
-                </Tappable>
+                </GlassButton>
             </div>
             <div
                 className={styles.ritualProgress}
@@ -175,16 +174,15 @@ export default function Ritual({
                 )}
 
                 <div className={styles.ritualActions}>
-                    <Tappable
-                        as="button"
-                        type="button"
+                    <GlassButton
+                        {...ACCENT_GLASS}
                         className={styles.spendSubmit}
                         onClick={next}
                     >
                         {t(
                             step === STEPS - 1 ? "ritualBtnDone" : PRIMARY[step]
                         )}
-                    </Tappable>
+                    </GlassButton>
                     {EDIT_INCOME && step === 0 && (
                         <RegularButton
                             variant="outlined"

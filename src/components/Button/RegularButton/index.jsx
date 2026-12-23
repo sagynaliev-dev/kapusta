@@ -1,6 +1,7 @@
 import PropTypes from "prop-types"
 import * as m from "motion/react-m"
 import cx from "clsx"
+import { GlassButton } from "@moerat/liquid-glass/react"
 
 import { GlassBorder } from "../../GlassEffect"
 import Tappable from "../../Tappable"
@@ -67,6 +68,22 @@ export const RegularButton = ({
     const semanticProps = actionable
         ? { type: "button", ...(!isMotion && { as: "button" }) }
         : {}
+
+    if (actionable && pressable) {
+        return (
+            <GlassButton
+                className={cx(styles.button, styles[variant], styles.glass)}
+                {...(variant === "filled" && {
+                    tint: "var(--tg-theme-button-color)",
+                    appearance: "dark",
+                })}
+                {...dynamicProps}
+                {...props}
+            >
+                {label_}
+            </GlassButton>
+        )
+    }
 
     return (
         <Root

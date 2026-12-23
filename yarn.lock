@@ -820,6 +820,21 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@moerat/liquid-glass@npm:0.1.0":
+  version: 0.1.0
+  resolution: "@moerat/liquid-glass@npm:0.1.0"
+  peerDependencies:
+    react: ">=19.0.0"
+    react-dom: ">=19.0.0"
+  peerDependenciesMeta:
+    react:
+      optional: true
+    react-dom:
+      optional: true
+  checksum: 10c0/71e78574dbb3c0469425be843819023d9e733eaf72a3821e3589a19960b83b919f0e23e12154bd585c56e791f303870c256ee920a7b40f48a8b2e37fef6cb14b
+  languageName: node
+  linkType: hard
+
 "@oxc-project/types@npm:0.163.0, @oxc-project/types@npm:=0.163.0":
   version: 0.163.0
   resolution: "@oxc-project/types@npm:0.163.0"
@@ -6235,6 +6250,7 @@ __metadata:
   dependencies:
     "@babel/core": "npm:^8"
     "@lisse/core": "npm:0.7.3"
+    "@moerat/liquid-glass": "npm:0.1.0"
     "@relative-ci/agent": "npm:^4.3.1"
     "@resvg/resvg-js": "npm:^2.6.2"
     "@rolldown/plugin-babel": "npm:^0.3.2"

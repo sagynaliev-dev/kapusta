@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react"
 import cx from "clsx"
+import { GlassButton, GlassTab, GlassTabBar } from "@moerat/liquid-glass/react"
 
 import Page from "../../components/Page"
-import TabBar from "../../components/TabBar"
 import ModalView from "../../components/ModalView"
 import Tappable from "../../components/Tappable"
 import { useSnackbar } from "../../components/Snackbar"
@@ -34,6 +34,7 @@ import { StoreProvider, useStore } from "./store/StoreContext"
 import { applySpend, applyIncome } from "./spendHint"
 import { fmt } from "./money"
 import { t } from "./texts"
+import { ACCENT_GLASS } from "./glass"
 
 import avatar from "./icons/avatar.png"
 import * as styles from "./Kapusta.module.scss"
@@ -245,6 +246,9 @@ function KapustaApp() {
     const notYet = (what) => () =>
         snackbar.show({ title: t("notYetToast", { what }) })
 
+    const fullScreen = spendScreen || ritualScreen
+    const covered = fullScreen || Object.values(modals).some(Boolean)
+
     // С API до первого ответа сервера — экран загрузки, без мок-цифр.
     if (!store.ready && !store.syncError) return <Loading />
     if (!store.ready) {
@@ -289,21 +293,20 @@ function KapustaApp() {
                     onCover={coverFromFree}
                     headerStart={
                         DEMO && (
-                            <Tappable as="button" type="button" className={styles.glassButton} onClick={handlers.demo.open}>
+                            <GlassButton appearance="dark" className={cx(styles.glassButton, fullScreen && styles.covered)} onClick={handlers.demo.open}>
                                 {t("demoButton")}
-                            </Tappable>
+                            </GlassButton>
                         )
                     }
                     headerEnd={
-                        <Tappable
-                            as="button"
-                            type="button"
+                        <GlassButton
+                            appearance="dark"
                             aria-label={t("settingsAria")}
-                            className={cx(styles.glassButton, styles.avatarButton)}
+                            className={cx(styles.glassButton, styles.avatarButton, fullScreen && styles.covered)}
                             onClick={handlers.settings.open}
                         >
                             <img src={avatar} alt="" />
-                        </Tappable>
+                        </GlassButton>
                     }
                 />
             )}
@@ -328,19 +331,26 @@ function KapustaApp() {
             )}
             {TABS[tab].id === "ahead" && <Ahead funds={funds} period={data.period} tabLabel={TABS[tab].label} />}
 
-            <div className={styles.dock}>
-                <div className={styles.tabbarWrap}>
-                    <TabBar tabs={TABS} onChange={setTab} />
-                </div>
-                <Tappable
-                    as="button"
-                    type="button"
+            <div className={cx(styles.dock, covered && styles.covered)}>
+                {/* labelsInGlass выключен: в 0.1.0 SVG-иконки в стекле не видны до первой перерисовки. */}
+                <GlassTabBar
+                    labelsInGlass={false}
+                    className={styles.tabbar}
+                    value={TABS[tab].id}
+                    onValueChange={(id) => setTab(TABS.findIndex((x) => x.id === id))}
+                >
+                    {TABS.map((x) => (
+                        <GlassTab key={x.id} value={x.id} icon={x.icon} label={x.label} />
+                    ))}
+                </GlassTabBar>
+                <GlassButton
+                    {...ACCENT_GLASS}
                     aria-label={t("plusAria")}
                     className={styles.plus}
                     onClick={() => openSpend()}
                 >
                     <span className={styles.plusIcon} />
-                </Tappable>
+                </GlassButton>
             </div>
 
             <div className={cx(styles.spendScreen, spendScreen && styles.spendScreenOpen)} aria-hidden={!spendScreen}>
