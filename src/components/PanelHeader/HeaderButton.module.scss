@@ -29,13 +29,6 @@ $swap-duration: 0.2s;
     }
 }
 
-.button[data-lg-entered]:not([data-lg-fallback]) {
-    background: transparent;
-    box-shadow: none;
-    backdrop-filter: none;
-    -apple-visual-effect: none;
-}
-
 // Glass lives on the element itself (see HeaderButton.js) so the tap scale
 // doesn't drop the backdrop-filter in Safari.
 .regular {

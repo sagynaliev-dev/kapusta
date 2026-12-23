@@ -1,7 +1,7 @@
 import PropTypes from "prop-types"
 import cx from "clsx"
-import { GlassButton } from "@moerat/liquid-glass/react"
 
+import Tappable from "../../components/Tappable"
 import Cell from "../../components/Cells"
 import SectionList from "../../components/SectionList"
 
@@ -12,7 +12,6 @@ import { FREE_ID } from "./data"
 import { t } from "./texts"
 
 import { iconOf } from "./icons"
-import { ACCENT_GLASS } from "./glass"
 
 import * as styles from "./Kapusta.module.scss"
 
@@ -34,9 +33,9 @@ function RitualBanner({ onStart, step }) {
         <div className={styles.ritual}>
             <div className={styles.ritualTitle}>{t("ritualTitle")}</div>
             <div className={styles.ritualText}>{t("ritualText")}</div>
-            <GlassButton {...ACCENT_GLASS} className={styles.ritualButton} onClick={onStart}>
+            <Tappable as="button" type="button" className={styles.ritualButton} onClick={onStart}>
                 {step > 0 ? t("ritualContinue", { n: step + 1 }) : t("ritualButton")}
-            </GlassButton>
+            </Tappable>
         </div>
     )
 }

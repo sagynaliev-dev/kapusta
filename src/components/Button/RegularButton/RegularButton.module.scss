@@ -46,16 +46,6 @@
         cursor: default;
     }
 
-    // Liquid Glass: the canvas draws the pill and its shadow outside the box.
-    // The CSS fill above stays until the first glass frame and as the fallback.
-    &.glass {
-        overflow: visible;
-
-        &[data-lg-entered]:not([data-lg-fallback]) {
-            background: transparent;
-        }
-    }
-
     &[data-fill="true"] {
         width: 100%;
     }

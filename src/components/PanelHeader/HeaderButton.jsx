@@ -1,7 +1,8 @@
 import PropTypes from "prop-types"
 import cx from "clsx"
-import { GlassButton } from "@moerat/liquid-glass/react"
+import * as m from "motion/react-m"
 
+import { GlassBorder } from "../GlassEffect"
 import Tappable from "../Tappable"
 import Text from "../Text"
 import { useSkin } from "../../hooks/DeviceProvider"
@@ -16,8 +17,9 @@ export const HEADER_BUTTON_VARIANTS = [
 ]
 
 // A glass action in the panel header: a text label (auto-sized pill) or an
-// icon (44x44 square). Apple draws it as Liquid Glass; the CSS surface shows
-// until the first glass frame and wherever WebGL is missing.
+// icon (44x44 square). Glass lives on the element itself so the tap scale
+// can't make Safari drop the backdrop-filter mid-animation; the rim lives
+// inside it, so it must stay blend-free (GlassBorder's muted variant).
 const HeaderButton = ({
     children,
     onClick,
@@ -29,6 +31,7 @@ const HeaderButton = ({
 }) => {
     const { isApple } = useSkin()
     const isText = typeof children === "string"
+    const hasRim = isApple && (variant === "regular" || variant === "overlay")
     const className = cx(
         styles.button,
         styles[variant],
@@ -49,6 +52,7 @@ const HeaderButton = ({
 
     const content = (
         <>
+            {hasRim && <GlassBorder muted />}
             <span className={styles.content}>
                 {swap ? (
                     <span className={styles.swap}>
@@ -66,13 +70,13 @@ const HeaderButton = ({
         </>
     )
 
-    const Root = isApple ? GlassButton : Tappable
+    const Root = isApple ? m.button : Tappable
     const rootProps = isApple
         ? {
-              ...(variant === "accent" && {
-                  tint: "var(--tg-theme-accent-text-color)",
-                  appearance: "dark",
-              }),
+              whileTap: { scale: 1.1 },
+              transition: {
+                  scale: { type: "spring", stiffness: 800, damping: 40 },
+              },
           }
         : { as: "button" }
 

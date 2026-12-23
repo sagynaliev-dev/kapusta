@@ -39,6 +39,7 @@ const PageScroll = ({ ref, location, className, children }) => {
                 if (typeof ref === "function") ref(node)
                 else if (ref) ref.current = node
             }}
+            data-page-scroll=""
             className={className}
             variants={variants}
             initial="initial"

@@ -133,11 +133,6 @@
         cursor: grabbing;
     }
 
-    &[data-lg-entered]:not([data-lg-fallback]) {
-        background: transparent;
-        backdrop-filter: none;
-    }
-
     > .root {
         background: transparent;
         backdrop-filter: none;

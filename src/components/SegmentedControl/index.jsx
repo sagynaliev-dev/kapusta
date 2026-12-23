@@ -1,9 +1,5 @@
 import { useState } from "react"
 import PropTypes from "prop-types"
-import {
-    GlassSegmented,
-    GlassSegmentedItem,
-} from "@moerat/liquid-glass/react"
 import { useColorScheme } from "../../hooks/useColorScheme"
 import Text from "../Text"
 
@@ -34,19 +30,16 @@ const SegmentedControl = ({
     }
 
     return (
-        <GlassSegmented
-            kind="radio"
-            value={String(activeIndex)}
-            onValueChange={(value) => handleSegmentClick(Number(value))}
+        <div
             className={styles.root}
             data-color-scheme={colorScheme}
             {...props}
         >
             {segments.map((segment, index) => (
-                <GlassSegmentedItem
+                <button
                     key={index}
-                    value={String(index)}
                     className={styles.segment}
+                    onClick={() => handleSegmentClick(index)}
                 >
                     <Text
                         apple={{
@@ -60,9 +53,16 @@ const SegmentedControl = ({
                     >
                         {segment}
                     </Text>
-                </GlassSegmentedItem>
+                </button>
             ))}
-        </GlassSegmented>
+            <div
+                className={styles.activeIndicator}
+                style={{
+                    width: `calc(${100 / segments.length}% - var(--track-inset) * 2)`,
+                    transform: `translateX(calc(${activeIndex} * (100% + var(--track-inset) * 2)))`,
+                }}
+            />
+        </div>
     )
 }
 
