@@ -51,8 +51,9 @@ export function enqueue(action, payload) {
     let q = readQueue()
     if (action === "saveSettings") q = q.filter((x) => x.action !== "saveSettings")
     if (action === "deleteTransaction") {
-        // трата ещё не ушла на сервер: просто снимаем её из очереди
-        const pending = q.find((x) => x.action === "addTransaction" && x.payload.id === payload.id)
+        // трату ещё не пробовали отправить: просто снимаем её из очереди.
+        // Если пробовали (tried), сервер мог её записать — тогда нужно и удаление.
+        const pending = q.find((x) => x.action === "addTransaction" && x.payload.id === payload.id && !x.tried)
         if (pending) {
             writeQueue(q.filter((x) => x !== pending))
             return false
@@ -86,6 +87,7 @@ export async function flush() {
             const q = readQueue()
             if (!q.length) return
             const item = q[0]
+            if (!item.tried) writeQueue(q.map((x) => (x === item ? { ...x, tried: true } : x)))
             try {
                 await call(item.action, item.payload)
             } catch (e) {

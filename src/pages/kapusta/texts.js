@@ -100,7 +100,12 @@ export const T = {
     historyEmpty: "Трат пока нет",
     historyEmptyText: "Добавь первую кнопкой «+», и она появится здесь.",
     previousHalves: "Прошлые половины",
-    editSoonToast: "Редактирование появится в следующей версии прототипа",
+    editSpendTitle: "Трата",
+    editIncomeTitle: "Доход",
+    btnSave: "Сохранить",
+    btnDelete: "Удалить",
+    savedToast: "Сохранил",
+    deletedToast: "Удалил",
 
     // Фонды
     fundsNext: "{payday} добавится ещё {amount} ₸",

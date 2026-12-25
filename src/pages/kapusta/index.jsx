@@ -31,7 +31,7 @@ import { PRESETS, FREE_ID, initialFunds, initialDreams } from "./data"
 import Text from "../../components/Text"
 import { RegularButton } from "../../components/Button"
 import { StoreProvider, useStore } from "./store/StoreContext"
-import { applySpend, applyIncome } from "./spendHint"
+import { applySpend, applyIncome, shiftSpend } from "./spendHint"
 import { fmt } from "./money"
 import { t } from "./texts"
 
@@ -107,8 +107,49 @@ function KapustaApp() {
             return
         }
         spendInputRef.current?.focus({ preventScroll: true })
+        setEditing(null)
         setSpendSource(source ?? { type: "budget", id: lastBudget })
         setSpendScreen(true)
+    }
+
+    // Запись из Истории открывается на том же экране. editing не сбрасываем при закрытии, чтобы шапка не мигала.
+    const [editing, setEditing] = useState(null)
+    const openEdit = (spend) => {
+        spendInputRef.current?.focus({ preventScroll: true })
+        setEditing(spend)
+        setSpendScreen(true)
+    }
+
+    const sandboxShift = (spend, amount, spends) => {
+        const next = shiftSpend({ budgets: data.budgets, funds, spend, amount })
+        setSandbox({ data: { ...data, budgets: next.budgets, spends }, funds: next.funds })
+    }
+
+    const saveEdit = ({ amount, comment }) => {
+        const s = editing
+        closeSpend()
+        if (amount === Math.round(s.amount) && comment === (s.note ?? "")) return
+        if (sandbox) {
+            const edited = { ...s, amount, note: comment, title: comment || s.title, covered: Math.min(s.covered ?? 0, Math.max(0, amount)) }
+            sandboxShift(s, amount, data.spends.map((x) => (x.id === s.id ? edited : x)))
+        } else {
+            store.editTransaction(s.id, { amountKzt: amount, note: comment })
+        }
+        snackbar.show({ title: t("savedToast"), type: "success" })
+    }
+
+    const deleteEntry = () => {
+        const s = editing
+        closeSpend()
+        let undo
+        if (sandbox) {
+            const prev = sandbox
+            sandboxShift(s, 0, data.spends.filter((x) => x.id !== s.id))
+            undo = () => setSandbox(prev)
+        } else {
+            undo = store.removeTransaction(s.id)
+        }
+        snackbar.show({ title: t("deletedToast"), duration: 5000, action: { label: t("toastUndo"), onClick: undo } })
     }
 
     const record = ({ amount, source, mode, comment, currency, rawAmount, rate }) => {
@@ -311,7 +352,7 @@ function KapustaApp() {
                 <History
                     data={data}
                     funds={funds}
-                    onSpend={() => snackbar.show({ title: t("editSoonToast") })}
+                    onSpend={openEdit}
                     onPrevious={notYet(t("previousHalves"))}
                 />
             )}
@@ -348,6 +389,10 @@ function KapustaApp() {
                     open={spendScreen}
                     inputRef={spendInputRef}
                     budgets={data.budgets}
+                    funds={funds}
+                    edit={editing}
+                    onSave={saveEdit}
+                    onDelete={deleteEntry}
                     period={data.period}
                     initialSource={spendSource}
                     onRecord={record}

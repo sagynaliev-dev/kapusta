@@ -90,6 +90,25 @@ export function applyIncome({ budgets, amount }) {
     return { budgets: next, toast: t("toastOk", { categoryLoc: free.loc, amount: fmtSigned(free.left) }) }
 }
 
+// Меняет сумму уже записанной траты или дохода (amount со знаком, 0 — удаление) в budgets/funds.
+export function shiftSpend({ budgets, funds, spend, amount }) {
+    const nextBudgets = budgets.map((b) => ({ ...b }))
+    const nextFunds = funds.map((f) => ({ ...f }))
+    const free = nextBudgets.find((b) => b.id === FREE_ID)
+    if (spend.amount < 0) {
+        free.plan += spend.amount - amount
+        free.left += spend.amount - amount
+        return { budgets: nextBudgets, funds: nextFunds }
+    }
+    const was = spend.covered ?? 0
+    const covered = Math.min(was, amount)
+    const back = spend.amount - was - (amount - covered)
+    free.left += was - covered
+    if (spend.source.type === "fund") nextFunds.find((f) => f.id === spend.source.id).balance += back
+    else nextBudgets.find((b) => b.id === spend.source.id).left += back
+    return { budgets: nextBudgets, funds: nextFunds }
+}
+
 // Применяет трату к состоянию. Возвращает новые budgets/funds и текст тоста.
 export function applySpend({ budgets, funds, amount, source, mode }) {
     const nextBudgets = budgets.map((b) => ({ ...b }))

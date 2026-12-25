@@ -71,8 +71,19 @@ function reducer(state, a) {
     switch (a.type) {
         case "addTx":
             return { ...state, transactions: [{ ...a.tx, pending: true }, ...state.transactions] }
-        case "delTx":
-            return { ...state, transactions: state.transactions.map((x) => (x.id === a.id ? { ...x, deleted: true } : x)) }
+        case "delTx": {
+            const tx = state.transactions.find((x) => x.id === a.id && !x.deleted)
+            if (!tx) return state
+            return {
+                ...state,
+                transactions: state.transactions.map((x) => (x.id === a.id ? { ...x, deleted: true } : x)),
+                // баланс фонда с сервера уже включает эту трату — возвращаем её, не дожидаясь синхронизации
+                funds:
+                    tx.fundId && !tx.pending
+                        ? state.funds.map((f) => (f.id === tx.fundId ? { ...f, balance: f.balance + tx.amountKzt } : f))
+                        : state.funds,
+            }
+        }
         case "settings":
             return { ...state, settings: a.settings }
         case "cover":
@@ -148,29 +159,53 @@ export function StoreProvider({ children }) {
         const send = (action, payload) => {
             if (enqueue(action, payload)) flush()
         }
+        // date и createdAt передают только правка и возврат удалённой: запись остаётся в своём дне
+        const addTransaction = ({ amountKzt, amount, currency = "₸", rate = 1, budgetId, fundId, note = "", covered = 0, date = todayISO(), createdAt }) => {
+            const tx = {
+                id: uid("t"),
+                createdAt: createdAt ?? new Date().toISOString(),
+                date,
+                amountKzt,
+                amount,
+                currency,
+                rate,
+                budgetId: fundId ? "" : budgetId,
+                fundId: fundId ?? "",
+                note,
+                covered,
+            }
+            dispatch({ type: "addTx", tx })
+            const { id } = tx
+            send("addTransaction", { id, date, amountKzt, amount, currency, rate, budgetId: tx.budgetId, fundId: tx.fundId, note, covered })
+            return id
+        }
+        const deleteTransaction = (id) => {
+            dispatch({ type: "delTx", id })
+            send("deleteTransaction", { id })
+        }
+        const findTx = (id) => stateRef.current.transactions.find((x) => x.id === id && !x.deleted)
         return {
-            addTransaction({ amountKzt, amount, currency = "₸", rate = 1, budgetId, fundId, note = "", covered = 0 }) {
-                const tx = {
-                    id: uid("t"),
-                    createdAt: new Date().toISOString(),
-                    date: todayISO(),
-                    amountKzt,
-                    amount,
-                    currency,
-                    rate,
-                    budgetId: fundId ? "" : budgetId,
-                    fundId: fundId ?? "",
-                    note,
-                    covered,
-                }
-                dispatch({ type: "addTx", tx })
-                const { id, date } = tx
-                send("addTransaction", { id, date, amountKzt, amount, currency, rate, budgetId: tx.budgetId, fundId: tx.fundId, note, covered })
-                return id
+            addTransaction,
+            deleteTransaction,
+            // Удаляет и возвращает функцию отмены: сервер помнит удалённый id, поэтому возврат — новая запись.
+            removeTransaction(id) {
+                const tx = findTx(id)
+                if (!tx) return () => {}
+                deleteTransaction(id)
+                return () => addTransaction(tx)
             },
-            deleteTransaction(id) {
-                dispatch({ type: "delTx", id })
-                send("deleteTransaction", { id })
+            // Правка = новая запись с той же датой + удаление старой. Сначала добавляем: при обрыве трата не пропадёт.
+            editTransaction(id, { amountKzt, note }) {
+                const tx = findTx(id)
+                if (!tx) return
+                const same = amountKzt === Math.round(tx.amountKzt)
+                addTransaction({
+                    ...tx,
+                    ...(same ? {} : { amountKzt, amount: amountKzt, currency: "₸", rate: 1 }),
+                    covered: Math.min(tx.covered ?? 0, Math.max(0, amountKzt)),
+                    note,
+                })
+                deleteTransaction(id)
             },
             saveSettings(settings) {
                 dispatch({ type: "settings", settings })

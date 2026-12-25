@@ -792,6 +792,20 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     line-height: 22px;
 }
 
+/* «Удалить» в шапке записи из Истории */
+.spendDelete {
+    position: absolute;
+    right: 0;
+    height: 44px;
+    border: 0;
+    padding: 0 8px;
+    background: none;
+    color: #ff3b30;
+    font: inherit;
+    font-size: 17px;
+    line-height: 22px;
+}
+
 /* переключатель Расход / Доход — макет Figma 9031:742 */
 .spendKind {
     position: relative;

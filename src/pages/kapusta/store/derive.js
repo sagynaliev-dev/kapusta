@@ -101,6 +101,7 @@ export function deriveSpends(state, funds, budgets) {
             source: x.fundId ? { type: "fund", id: x.fundId } : { type: "budget", id: budgets.some((b) => b.id === x.budgetId) ? x.budgetId : FREE_ID },
             amount: x.amountKzt,
             covered: x.covered ?? 0,
+            note: x.note ?? "",
             day: dayLabel(x.date, today),
         }))
 }
