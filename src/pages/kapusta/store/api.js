@@ -1,6 +1,5 @@
 // Клиент API Капусты (см. API-КОНТРАКТ.md). Без VITE_KAPUSTA_API работаем только локально.
 const BASE = import.meta.env.VITE_KAPUSTA_API
-const DEV_TOKEN = import.meta.env.VITE_KAPUSTA_DEV_TOKEN
 const QUEUE_KEY = "kapusta:queue:v1"
 
 export const apiEnabled = Boolean(BASE)
@@ -11,7 +10,6 @@ async function call(action, payload = {}) {
         initData: window.Telegram?.WebApp?.initData || "",
         payload,
     }
-    if (DEV_TOKEN) body.devToken = DEV_TOKEN
     const res = await fetch(BASE, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },

@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import { fileURLToPath } from 'node:url';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import babel from '@rolldown/plugin-babel';
@@ -8,9 +8,40 @@ import webpackStatsPlugin from 'rollup-plugin-webpack-stats';
 
 const srcPath = fileURLToPath(new URL('./src', import.meta.url));
 
+// Политика безопасности страницы (только в сборке): чужой скрипт не запустится,
+// а запросы уходят лишь на свой сайт и на наш адрес Apps Script (он отвечает через
+// googleusercontent.com). Из-за неё витрины с внешними API и картинками на сайте не работают.
+const csp = (api) => ({
+  name: 'kapusta-csp',
+  apply: 'build',
+  transformIndexHtml: () => [
+    {
+      tag: 'meta',
+      injectTo: 'head-prepend',
+      attrs: {
+        'http-equiv': 'Content-Security-Policy',
+        content: [
+          "default-src 'self'",
+          "script-src 'self' https://telegram.org",
+          "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+          "font-src 'self' data: https://fonts.gstatic.com",
+          "img-src 'self' data: blob:",
+          "media-src 'self' data: blob:",
+          "worker-src 'self' blob:",
+          `connect-src 'self' ${api ? `${api} https://script.googleusercontent.com` : ''}`.trim(),
+          "object-src 'none'",
+          "base-uri 'none'",
+          "form-action 'none'"
+        ].join('; ')
+      }
+    }
+  ]
+});
+
 export default defineConfig(({ command, mode }) => ({
   base: './',
   plugins: [
+    csp(loadEnv(mode, fileURLToPath(new URL('.', import.meta.url)), 'VITE_').VITE_KAPUSTA_API),
     react(),
     babel({
       include: /src\/.*\.[jt]sx?$/,
