@@ -55,8 +55,8 @@ const planList = (settings) => {
     return list
 }
 
-// Бюджеты текущей половины с остатками.
-export function deriveBudgets(state) {
+// Бюджеты текущей половины с остатками. until — не считать записи с этой даты.
+export function deriveBudgets(state, until = "9999") {
     const { settings, halfStart, bootstrap } = state
     const all = planList(settings)
     const plans = bootstrap ? [{ ...all.find((b) => b.id === FREE_ID), plan: state.cardBalanceStart }] : all
@@ -64,7 +64,7 @@ export function deriveBudgets(state) {
     const by = Object.fromEntries(budgets.map((b) => [b.id, b]))
     const free = by[FREE_ID]
     for (const x of live(state)) {
-        if (x.date < halfStart) continue
+        if (x.date < halfStart || x.date >= until) continue
         // доход — запись с минусовой суммой: пополняет «Свободно» вместе с лимитом
         if (x.amountKzt < 0) {
             free.plan -= x.amountKzt
@@ -81,7 +81,7 @@ export function deriveBudgets(state) {
         }
     }
     for (const c of state.covers) {
-        if (c.date < halfStart || !by[c.budgetId]) continue
+        if (c.date < halfStart || c.date >= until || !by[c.budgetId]) continue
         by[c.budgetId].left += c.amount
         free.left -= c.amount
     }
@@ -191,7 +191,8 @@ export function derive(state) {
             nextPayday: next.to,
             nextItems: next.items,
             prev: { from: period.start, to: period.payday, spent: new Proxy(spendTotals, { get: (o, k) => o[k] ?? 0 }) },
-            leftover: Math.max(0, budgets.reduce((s, b) => s + b.left, 0)),
+            // Записи со дня выплаты относятся уже к новой половине: здесь их не вычитаем, иначе посчитаются дважды.
+            leftover: Math.max(0, deriveBudgets(state, period.endISO).reduce((s, b) => s + b.left, 0)),
         },
     }
 }

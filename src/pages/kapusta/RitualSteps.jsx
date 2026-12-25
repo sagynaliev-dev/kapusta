@@ -201,6 +201,8 @@ export function StepReserve({
     reserve,
     toReserve,
     toSavings,
+    carry,
+    cushion,
     funds,
     extra,
     payday,
@@ -220,6 +222,15 @@ export function StepReserve({
                 ? t("ritualExtraNote", { amount: fmt(extraById[f.id]) })
                 : null,
         }))
+    // Остаток прошлой половины — отдельно от планового взноса в Подушку.
+    if (carry > 0)
+        contributions.push({
+            id: "leftover",
+            title: t("ritualLeftoverRow"),
+            icon: iconOf(cushion),
+            value: money(carry),
+            note: t("ritualLeftoverNote"),
+        })
     const later = payments.reduce((s, p) => s + p.tenge, 0) - toReserve
     return (
         <>
@@ -252,6 +263,8 @@ StepReserve.propTypes = {
     reserve: PropTypes.number,
     toReserve: PropTypes.number,
     toSavings: PropTypes.number,
+    carry: PropTypes.number,
+    cushion: PropTypes.object,
     funds: PropTypes.array,
     extra: PropTypes.array,
     payday: PropTypes.string,

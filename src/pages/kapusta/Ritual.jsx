@@ -22,7 +22,7 @@ import XmarkIcon from "./icons/Xmark.svg?react"
 import * as styles from "./Kapusta.module.scss"
 
 // Скрыто до следующего захода (решение 22.12.2026), код оставлен:
-// правка суммы и «Ещё не пришло» на шаге 1; шаг 5 «Как прошла половина» с выбором, куда деть остаток.
+// правка суммы и «Ещё не пришло» на шаге 1; шаг 5 «Как прошла половина» с выбором, куда деть остаток (пока он всегда идёт в Подушку).
 const EDIT_INCOME = false
 const SUMMARY_STEP = false
 
@@ -50,8 +50,10 @@ export default function Ritual({
     const { expectedIncome, nextPayday, prev, leftover } = ctx
     const snackbar = useSnackbar()
     const [raw, setRaw] = useState(null) // null — сумму не правили
-    // Без шага 5 остаток никуда не отправляем: выбора пользователь не видел.
-    const [target, setTarget] = useState(SUMMARY_STEP ? "cushion" : "")
+    // Остаток половины идёт в Подушку: без шага 5 — отдельной строкой на шаге 3 (решение Б10, 25.12.2026).
+    const cushion = funds.find((f) => f.kind === "cushion")
+    const [target, setTarget] = useState(cushion?.id ?? "")
+    const carry = !SUMMARY_STEP && cushion ? leftover : 0
 
     const income = raw === null ? expectedIncome : Number(raw) || 0
     const life = totalPlan(budgets)
@@ -78,7 +80,15 @@ export default function Ritual({
     const next = () => {
         if (!income) return
         if (step < STEPS - 1) setStep(step + 1)
-        else onFinish({ extra, leftover, target, income, toReserve, toSavings })
+        else
+            onFinish({
+                extra,
+                leftover,
+                target,
+                income,
+                toReserve,
+                toSavings: toSavings + carry,
+            })
     }
 
     const copyForClaude = async () => {
@@ -146,9 +156,11 @@ export default function Ritual({
                 )}
                 {step === 2 && (
                     <StepReserve
-                        reserve={reserve}
+                        reserve={reserve + carry}
                         toReserve={toReserve}
-                        toSavings={toSavings}
+                        toSavings={toSavings + carry}
+                        carry={carry}
+                        cushion={cushion}
                         funds={funds}
                         extra={extra}
                         payday={nextPayday}

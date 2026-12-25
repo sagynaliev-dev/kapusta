@@ -73,8 +73,11 @@ export function dequeue(action, id) {
 }
 
 let flushing = false
-// Отправляет очередь по порядку. Остановка при сетевой ошибке или отказе в доступе;
-// отвергнутое сервером действие (ошибка данных) выбрасываем, чтобы не залипнуть.
+// Повтор этих ошибок не исправит: сами данные неверные.
+const REJECTED = new Set(["bad_request", "unknown_action"])
+
+// Отправляет очередь по порядку. Выбрасываем только действие с неверными данными, чтобы не залипнуть;
+// при любой другой ошибке (сеть, доступ, сервер занят или упал) оно остаётся в очереди до следующей попытки.
 export async function flush() {
     if (!apiEnabled || flushing) return
     flushing = true
@@ -86,7 +89,7 @@ export async function flush() {
             try {
                 await call(item.action, item.payload)
             } catch (e) {
-                if (!e.code || e.code === "forbidden" || e.code === "expired" || e.code === "server_error") return
+                if (!REJECTED.has(e.code)) return
                 console.warn("kapusta: действие отклонено сервером", item.action, e.code)
             }
             writeQueue(readQueue().filter((x) => x.qid !== item.qid))

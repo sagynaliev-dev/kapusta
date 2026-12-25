@@ -181,6 +181,8 @@ export const T = {
     ritualSummaryText: "{from} — {to}",
     ritualOver: "Сверх лимита на {amount} ₸",
     ritualLeftover: "Осталось {amount} ₸. Куда отправить?",
+    ritualLeftoverRow: "Остаток в\u00a0Подушку",
+    ritualLeftoverNote: "С\u00a0прошлой половины",
     leftoverCushion: "В Подушку",
     leftoverFund: "В фонд «{fund}»", // TODO Помогайка (шаг 5 скрыт)
     leftoverNextHalf: "На следующую половину",
