@@ -16,6 +16,7 @@ import ClockIcon from "../../icons/tabbar/Clock.svg?react"
 import CalendarIcon from "./icons/Calendar.svg?react"
 
 import Loading from "./Loading"
+import PinScreen from "./PinScreen"
 import Pulse from "./Pulse"
 import History from "./History"
 import Funds from "./Funds"
@@ -57,6 +58,7 @@ export default function Kapusta() {
     return (
         <StoreProvider>
             <KapustaApp />
+            <PinScreen />
         </StoreProvider>
     )
 }

@@ -5,7 +5,7 @@ import { initialState } from "./initial"
 import { normalizeFund, normalizeDebt } from "../fundsData"
 import { emptySettings } from "../settingsData"
 import { derive } from "./derive"
-import { apiEnabled, enqueue, dequeue, flush, getQueue, getState } from "./api"
+import { apiEnabled, enqueue, dequeue, flush, getQueue, getState, pinExpired, setPinListener } from "./api"
 import { todayISO, uid } from "./dates"
 import { exportJson, exportCsv } from "./exportData"
 
@@ -116,10 +116,20 @@ export function StoreProvider({ children }) {
     stateRef.current = state
     const [syncError, setSyncError] = useState(false)
     const [syncTick, setSyncTick] = useState(0)
+    // ok — пускаем, enter — ввести код, setup — придумать (сервер сказал, что кода ещё нет)
+    const [pin, pinMode] = useState(() => (pinExpired() ? "enter" : "ok"))
+    useEffect(() => {
+        setPinListener(() => pinMode("enter"))
+        return () => setPinListener(null)
+    }, [])
     const retry = useCallback(() => {
         setSyncError(false)
         setSyncTick((n) => n + 1)
     }, [])
+    const pinPassed = useCallback(() => {
+        pinMode("ok")
+        retry()
+    }, [retry])
 
     useEffect(() => {
         try {
@@ -141,8 +151,10 @@ export function StoreProvider({ children }) {
                 if (alive && server) {
                     dispatch({ type: "merge", server })
                     setSyncError(false)
+                    if (server.pinSet === false) pinMode("setup")
                 }
             } catch (e) {
+                if (e.code === "pin_required") return
                 console.warn("kapusta: sync", e.message)
                 if (alive) setSyncError(true)
             }
@@ -265,7 +277,7 @@ export function StoreProvider({ children }) {
 
     const view = useMemo(() => derive(state), [state])
     const ready = state.loaded
-    const value = useMemo(() => ({ state, ready, syncError, retry, ...view, ...actions }), [state, ready, syncError, retry, view, actions])
+    const value = useMemo(() => ({ state, ready, syncError, retry, pin, pinMode, pinPassed, ...view, ...actions }), [state, ready, syncError, retry, pin, pinPassed, view, actions])
     return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 

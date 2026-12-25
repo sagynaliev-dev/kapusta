@@ -1,13 +1,37 @@
 // Клиент API Капусты (см. API-КОНТРАКТ.md). Без VITE_KAPUSTA_API работаем только локально.
 const BASE = import.meta.env.VITE_KAPUSTA_API
 const QUEUE_KEY = "kapusta:queue:v1"
+const PIN_KEY = "kapusta:pin:v1"
 
 export const apiEnabled = Boolean(BASE)
+
+// Вход по коду: { token, exp }. Запись остаётся и после суток — по ней видно, что код нужен,
+// ещё до ответа сервера. Сам код нигде не храним.
+let pinEntry = null
+try {
+    pinEntry = JSON.parse(localStorage.getItem(PIN_KEY))
+} catch {
+    // хранилище недоступно — код спросит сервер
+}
+const savePin = (entry) => {
+    pinEntry = entry
+    try {
+        localStorage.setItem(PIN_KEY, JSON.stringify(entry))
+    } catch {
+        // вход живёт до закрытия приложения
+    }
+}
+export const pinExpired = () => Boolean(apiEnabled && pinEntry && !(pinEntry.exp > Date.now()))
+let onPinRequired = null
+export const setPinListener = (fn) => {
+    onPinRequired = fn
+}
 
 async function call(action, payload = {}) {
     const body = {
         action,
         initData: window.Telegram?.WebApp?.initData || "",
+        pinToken: pinEntry?.token,
         payload,
     }
     const res = await fetch(BASE, {
@@ -19,10 +43,18 @@ async function call(action, payload = {}) {
     if (!json.ok) {
         const err = new Error(json.message || json.error || "api error")
         err.code = json.error
+        err.info = json.info
+        if (err.code === "pin_required") {
+            savePin({ token: "", exp: 0 })
+            onPinRequired?.()
+        }
         throw err
     }
     return json.data
 }
+
+export const pinLogin = async (pin) => savePin(await call("pinLogin", { pin }))
+export const pinCreate = async (pin) => savePin(await call("pinCreate", { pin }))
 
 export const getState = (since) => call("getState", since ? { since } : {})
 
