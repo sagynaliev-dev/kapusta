@@ -839,8 +839,8 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     overflow: hidden;
     position: relative;
 
-    /* 8 px под кнопками Telegram; без них (десктоп) — место под заголовок */
-    padding: max(calc(var(--kap-top) + 8px), 46px) 16px 20px;
+    /* 101 px от верха на iPhone, как в макете; без кнопок Telegram (десктоп) — место под заголовок */
+    padding: max(calc(var(--kap-top) + 13px), 46px) 16px 20px;
     background: #f2f2f7;
     color: #000;
 }
@@ -848,7 +848,7 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 /* заголовок стоит в одном ряду с кнопками Telegram («Назад» и меню) — макет Figma 9163:1797 */
 .spendTitle {
     position: absolute;
-    top: max(calc(var(--kap-top) - 38px), 12px);
+    top: max(calc(var(--kap-top) - 34px), 12px);
     left: 50%;
     transform: translateX(-50%);
     font-size: 17px;
