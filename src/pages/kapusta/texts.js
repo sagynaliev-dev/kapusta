@@ -67,8 +67,6 @@ export const T = {
     aheadEmpty: "Платежей пока нет",
     ritualTitle: "День зарплаты",
     ritualText: "Нужно разложить по половинам и фондам. Займёт пару минут",
-    ritualEarlyTitle: "Зарплата уже пришла?",
-    ritualEarlyText: "Если да, разложи\u00a0— новая половина начнётся с\u00a0сегодняшнего дня",
     ritualButton: "Разложить",
     ritualName: "Ритуал выплаты",
     tabPulse: "Пульс",

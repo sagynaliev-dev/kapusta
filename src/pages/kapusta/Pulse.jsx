@@ -28,11 +28,11 @@ export function spentState(b) {
 }
 
 // Карточка «День зарплаты» (макет Figma 22.12.2026): белая, радиус 26, кнопка-пилюля.
-function RitualBanner({ onStart, step, early }) {
+function RitualBanner({ onStart, step }) {
     return (
         <div className={styles.ritual}>
-            <div className={styles.ritualTitle}>{t(early ? "ritualEarlyTitle" : "ritualTitle")}</div>
-            <div className={styles.ritualText}>{t(early ? "ritualEarlyText" : "ritualText")}</div>
+            <div className={styles.ritualTitle}>{t("ritualTitle")}</div>
+            <div className={styles.ritualText}>{t("ritualText")}</div>
             <Tappable as="button" type="button" className={styles.ritualButton} onClick={onStart}>
                 {step > 0 ? t("ritualContinue", { n: step + 1 }) : t("ritualButton")}
             </Tappable>
@@ -40,7 +40,7 @@ function RitualBanner({ onStart, step, early }) {
     )
 }
 
-RitualBanner.propTypes = { onStart: PropTypes.func, step: PropTypes.number, early: PropTypes.bool }
+RitualBanner.propTypes = { onStart: PropTypes.func, step: PropTypes.number }
 
 export default function Pulse({ data, onBudget, onRitual, onCover, ritualStep = 0, headerStart, headerEnd }) {
     const { budgets, period } = data
@@ -48,7 +48,7 @@ export default function Pulse({ data, onBudget, onRitual, onCover, ritualStep = 
     return (
         <div className={styles.screen}>
             <PulseHero budgets={budgets} period={period} start={headerStart} end={headerEnd} />
-            {data.ritual && <RitualBanner onStart={onRitual} step={ritualStep} early={data.ritualEarly} />}
+            {data.ritual && <RitualBanner onStart={onRitual} step={ritualStep} />}
 
             <SectionList>
                 <SectionList.Item header={t("budgetsHeader", { payday: period.payday })}>

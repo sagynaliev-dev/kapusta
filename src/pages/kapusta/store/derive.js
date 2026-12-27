@@ -2,12 +2,12 @@
 import { FREE_ID, budgetView } from "../data"
 import { paymentTenge } from "../settingsData"
 import { t } from "../texts"
-import { label, nextPayday, paydayOf, isEarly, diffDays, todayISO, dayLabel, parseISO, toISO, dim } from "./dates"
+import { label, halfOf, diffDays, todayISO, dayLabel, parseISO, toISO, dim } from "./dates"
 
 const live = (state) => state.transactions.filter((x) => !x.deleted)
 
-export function periodOf(halfStart, today = todayISO()) {
-    const end = nextPayday(halfStart)
+export function periodOf(halfStart, paydays, today = todayISO()) {
+    const end = halfOf(halfStart, paydays).next
     return {
         start: label(halfStart),
         payday: label(end),
@@ -116,8 +116,8 @@ export function deriveFeed(state, funds, today = todayISO()) {
     const halves = []
     let start = halfStart
     for (let i = 0; i < 4; i++) {
-        const end = nextPayday(start)
-        const s = parseISO(paydayOf(start))
+        const { due, date, next: end } = halfOf(start, state.paydays)
+        const s = parseISO(due)
         const first = s.getDate() < 15
         const items = []
         if (i > 0) {
@@ -127,7 +127,8 @@ export function deriveFeed(state, funds, today = todayISO()) {
         for (const p of settings.payments) {
             if (first ? p.day > 15 : p.day <= 15) continue
             const iso = toISO(new Date(s.getFullYear(), s.getMonth(), Math.min(p.day, dim(s.getFullYear(), s.getMonth())), 12))
-            if (i === 0 && iso < halfStart && !paidIds.has(`${p.id}:${iso}`)) continue
+            // начали половину позже выплаты: платежи до начала уже не наши
+            if (i === 0 && halfStart > date && iso < halfStart && !paidIds.has(`${p.id}:${iso}`)) continue
             const id = `${p.id}:${iso}`
             const som = p.currency === "сом"
             items.push({
@@ -158,7 +159,7 @@ export function deriveFeed(state, funds, today = todayISO()) {
 
 export function derive(state) {
     const today = todayISO()
-    const period = periodOf(state.halfStart, today)
+    const period = periodOf(state.halfStart, state.paydays, today)
     const funds = deriveFunds(state)
     const budgets = deriveBudgets(state)
     const feed = deriveFeed(state, funds, today)
@@ -171,9 +172,6 @@ export function derive(state) {
     const next = feed[1]
     const incomeItem = next.items.find((i) => i.type === "income")
     const settings = state.settings
-    // Деньги пришли раньше срока — новая половина начинается сегодня, а не в день выплаты.
-    const early = today < period.endISO && nextPayday(state.halfStart) === paydayOf(today) && isEarly(today)
-    const newStart = early ? today : period.endISO
     return {
         period,
         funds,
@@ -185,18 +183,17 @@ export function derive(state) {
             ahead: feed[0].items
                 .filter((i) => i.type === "payment" && !state.payments.some((p) => p.id === i.id))
                 .map((i) => ({ id: i.id, title: i.title, date: i.date, amount: i.tenge, source: t("rowFromReserve", {}, { capitalize: false }) })),
-            ritual: early || today >= period.endISO,
-            ritualEarly: early,
+            ritual: today >= period.endISO,
         },
         ritual: {
-            start: newStart,
+            start: period.endISO,
             budgets: planBudgets(settings),
             expectedIncome: incomeItem?.amount ?? settings.income[0]?.amount ?? 0,
             nextPayday: next.to,
             nextItems: next.items,
             prev: { from: period.start, to: period.payday, spent: new Proxy(spendTotals, { get: (o, k) => o[k] ?? 0 }) },
             // Записи с начала новой половины считаются уже в ней: здесь их не вычитаем, иначе посчитаются дважды.
-            leftover: Math.max(0, deriveBudgets(state, newStart).reduce((s, b) => s + b.left, 0)),
+            leftover: Math.max(0, deriveBudgets(state, period.endISO).reduce((s, b) => s + b.left, 0)),
         },
     }
 }

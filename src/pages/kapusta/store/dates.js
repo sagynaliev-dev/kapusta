@@ -15,22 +15,35 @@ export const label = (iso) => {
 export const diffDays = (a, b) => Math.round((parseISO(b) - parseISO(a)) / 86400000)
 export const dim = (y, m) => new Date(y, m + 1, 0).getDate()
 
-// Ближайшее 1-е или 15-е после даты.
-function payday(iso) {
-    const d = parseISO(iso)
-    if (d.getDate() < 15) return toISO(new Date(d.getFullYear(), d.getMonth(), 15, 12))
-    return toISO(new Date(d.getFullYear(), d.getMonth() + 1, 1, 12))
+// Выплаты по графику — 1-е и 15-е. Реальные даты приходят из листа «Выплаты»: [{ due, date }].
+// Даты в листе нет — выходной переносим на понедельник.
+function byRule(due) {
+    const d = parseISO(due)
+    const day = d.getDay()
+    if (day === 6) d.setDate(d.getDate() + 2)
+    if (day === 0) d.setDate(d.getDate() + 1)
+    return toISO(d)
 }
 
-// Зарплата может прийти раньше срока (праздники, выходные): за столько дней уже можно начать новую половину.
-const EARLY_DAYS = 5
-export const isEarly = (iso) => diffDays(iso, payday(iso)) <= EARLY_DAYS
+// Дальше недели от графика — опечатка в листе: такую дату не берём, иначе половины перепутаются.
+const MAX_SHIFT = 7
+function paydayDate(due, paydays) {
+    const date = paydays.find((p) => p.due === due)?.date
+    return date && Math.abs(diffDays(due, date)) <= MAX_SHIFT ? date : byRule(due)
+}
 
-// К какой выплате относится половина: начатая раньше срока относится к этой же выплате.
-export const paydayOf = (halfStart) => (isEarly(halfStart) ? payday(halfStart) : halfStart)
-
-// Следующая выплата после начала половины.
-export const nextPayday = (halfStart) => payday(paydayOf(halfStart))
+// Какой выплатой открыта половина с датой start: { due — по графику, date — реальная, next — реальная дата следующей }.
+export function halfOf(start, paydays = []) {
+    const d = parseISO(start)
+    const list = []
+    for (let m = -1; m <= 2; m++)
+        for (const day of [1, 15]) {
+            const due = toISO(new Date(d.getFullYear(), d.getMonth() + m, day, 12))
+            list.push({ due, date: paydayDate(due, paydays) })
+        }
+    const i = list.findLastIndex((x) => x.date <= start)
+    return { ...list[i], next: list[i + 1].date }
+}
 
 export const dayLabel = (iso, today = todayISO()) => {
     const diff = diffDays(iso, today)

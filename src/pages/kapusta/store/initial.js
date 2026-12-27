@@ -1,14 +1,10 @@
 import { initialSettings, emptySettings } from "../settingsData"
 import { initialFunds, initialDebts, initialDreams } from "../fundsData"
 import { apiEnabled } from "./api"
-import { toISO, parseISO } from "./dates"
+import { halfOf, todayISO } from "./dates"
 
-// Начало текущей половины: последнее 1-е или 15-е число.
-const currentHalfStart = () => {
-    const now = new Date()
-    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() >= 15 ? 15 : 1, 12)
-    return toISO(parseISO(toISO(d)))
-}
+// Начало текущей половины: последняя выплата.
+const currentHalfStart = () => halfOf(todayISO()).date
 
 // С API стартуем пустыми и ждём getState (без мок-цифр). Без API — выдуманное демо.
 export const initialState = () => ({
@@ -23,6 +19,7 @@ export const initialState = () => ({
     payments: [], // отметки: { id, date, paymentId, title, amount, currency, rate, amountKzt, paidAt }
     events: [], // { id, date, title, fundId, budgetKzt, note, done }
     covers: [], // «взять из Свободно» по Пульсу: { id, date, budgetId, amount }
+    paydays: [], // реальные даты выплат из листа «Выплаты»: { due, date }
     halfStart: currentHalfStart(),
     cardBalanceStart: apiEnabled ? 0 : 250000,
     reserveIn: 0, // сколько перевели в «Отложенное» ритуалами (локально)

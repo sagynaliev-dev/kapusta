@@ -64,6 +64,7 @@ function merge(state, server) {
         fundMoves: moves,
         payments: [...(server.payments ?? []), ...state.payments.filter((p) => !payIds.has(p.id) && pendingPaid.some((q) => q.id === p.id))],
         events: server.events ?? state.events,
+        paydays: server.paydays ?? state.paydays,
     }
 }
 
