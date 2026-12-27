@@ -50,13 +50,33 @@ async function call(action, payload = {}) {
         }
         throw err
     }
+    // Google может отдать вместо ответа заглушку doGet: ok есть, данных нет. Это не ответ на действие.
+    if (!json.data || json.data.hint === "use POST" || (action === "getState" && !Array.isArray(json.data.transactions))) {
+        const err = new Error("ответ без данных")
+        err.code = "bad_response"
+        throw err
+    }
     return json.data
 }
 
 export const pinLogin = async (pin) => savePin(await call("pinLogin", { pin }))
 export const pinCreate = async (pin) => savePin(await call("pinCreate", { pin }))
 
-export const getState = (since) => call("getState", since ? { since } : {})
+// Сколько действий сервер уже принял: по счётчику видно, что снимок состояния устарел, пока шёл.
+let sent = 0
+
+export async function getState() {
+    for (let i = 0; ; i++) {
+        const before = sent
+        try {
+            const server = await call("getState")
+            if (sent === before) return server
+        } catch (e) {
+            if (e.code !== "bad_response" || i >= 2) throw e
+        }
+        if (i >= 4) return null
+    }
+}
 
 const readQueue = () => {
     try {
@@ -124,6 +144,7 @@ export async function flush() {
                 if (!REJECTED.has(e.code)) return
                 console.warn("kapusta: действие отклонено сервером", item.action, e.code)
             }
+            sent++
             writeQueue(readQueue().filter((x) => x.qid !== item.qid))
         }
     } finally {
