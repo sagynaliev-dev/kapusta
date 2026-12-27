@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import PropTypes from "prop-types"
 import cx from "clsx"
 import { Calligraph } from "calligraph"
@@ -7,6 +7,7 @@ import { LazyMotion } from "motion/react"
 import Tappable from "../../components/Tappable"
 import WebApp from "../../lib/twa"
 
+import { iconOf } from "./icons"
 import { fmt } from "./money"
 import { FREE_ID } from "./data"
 import { shiftSpend } from "./spendHint"
@@ -53,14 +54,46 @@ const amountEm = (text) => {
     return Math.max(1, digits * 0.62 + (text.length - digits) * 0.3)
 }
 
-// Лист «Новая трата» по макету Figma (22.12.2026): сумма → заметка → «Записать».
-// Выбор «на что», валюта и кейс «не хватает» пока не показываем (решение 22.12.2026) —
-// полная версия лежит в SpendFull.jsx. Трата пишется в последний бюджет (по умолчанию Свободно).
+// Ряд категорий, листается вбок. Выбранную держим на виду: последняя в списке иначе прячется за краем.
+function Categories({ budgets, selected, onPick, open }) {
+    const rowRef = useRef(null)
+    useEffect(() => {
+        const row = rowRef.current
+        const chip = row?.querySelector("[aria-pressed=true]")
+        if (open && chip) row.scrollLeft = chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2
+    }, [open, selected])
+    return (
+        // preventDefault на mousedown — чтобы тап не забирал фокус и клавиатура не закрывалась
+        <div ref={rowRef} className={styles.spendCategories} role="group" aria-label={t("categoryAria")} onMouseDown={(e) => e.preventDefault()}>
+            {budgets.map((b) => {
+                const icon = iconOf(b)
+                return (
+                    <button key={b.id} type="button" aria-pressed={b.id === selected} onClick={() => onPick(b.id)}>
+                        {icon && <img src={icon} alt="" />}
+                        {b.name}
+                    </button>
+                )
+            })}
+        </div>
+    )
+}
+
+Categories.propTypes = {
+    budgets: PropTypes.array.isRequired,
+    selected: PropTypes.string,
+    onPick: PropTypes.func.isRequired,
+    open: PropTypes.bool,
+}
+
+// Лист «Новая запись» по макетам Figma (9031:742, 9163:1797): сумма → категория → заметка → «Записать».
+// Валюты и оплаты из фонда здесь нет — полная версия лежит в SpendFull.jsx.
+// Сразу выбрана категория из initialSource: по которой тапнули на Пульсе или последняя.
 // edit — запись из Истории: тот же экран, но меняем сумму и заметку или удаляем.
 export default function Spend({ open, inputRef, budgets, funds, period, initialSource, edit, onRecord, onIncome, onSave, onDelete }) {
     const [kind, setKind] = useState("spend")
     const [raw, setRaw] = useState("")
     const [comment, setComment] = useState("")
+    const [picked, setPicked] = useState(null)
     const [focused, setFocused] = useState(false)
     const height = useVisibleHeight()
 
@@ -78,13 +111,14 @@ export default function Spend({ open, inputRef, budgets, funds, period, initialS
             setKind("spend")
             setRaw("")
             setComment("")
+            setPicked(null)
         }
     }, [open, inputRef, edit])
 
     const amount = Number(raw) || 0
     const income = kind === "income"
     // доход всегда падает в «Свободно»
-    const sourceId = !income && initialSource?.type === "budget" ? initialSource.id : FREE_ID
+    const sourceId = income ? FREE_ID : (picked ?? (initialSource?.type === "budget" ? initialSource.id : FREE_ID))
     const budget = budgets.find((b) => b.id === sourceId) ?? budgets.find((b) => b.id === FREE_ID) ?? budgets[0]
     const signed = income ? -amount : amount
     const fund = edit?.source.type === "fund" ? funds.find((f) => f.id === edit.source.id) : null
@@ -96,6 +130,9 @@ export default function Spend({ open, inputRef, budgets, funds, period, initialS
             : next.budgets.find((b) => b.id === (income ? FREE_ID : edit.source.id)).left
     }
 
+    const many = budgets.length > 1
+    const category = (edit && !income ? budgets.find((b) => b.id === edit.source.id) : budget)?.name
+
     const hint = !amount
         ? t("spendIdle", { payday: period.payday })
         : fund && left >= 0
@@ -103,8 +140,8 @@ export default function Spend({ open, inputRef, budgets, funds, period, initialS
           : fund
             ? t("hintFundShort", { balance: fmt(left + amount), amount: fmt(-left) })
             : left >= 0
-              ? t("spendLeft", { payday: period.payday, amount: fmt(left) })
-              : t("spendShort", { payday: period.payday, amount: fmt(-left) })
+              ? t(many ? "spendLeftIn" : "spendLeft", { category, payday: period.payday, amount: fmt(left) })
+              : t(many ? "spendShortIn" : "spendShort", { category, payday: period.payday, amount: fmt(-left) })
 
     // Кнопка всегда выглядит активной, но без суммы ничего не делает.
     const submit = () => {
@@ -133,14 +170,12 @@ export default function Spend({ open, inputRef, budgets, funds, period, initialS
 
     return (
         <div className={styles.spend} style={{ height }}>
-            <div className={styles.spendHead}>
-                <div className={styles.spendTitle}>{edit ? t(income ? "editIncomeTitle" : "editSpendTitle") : t("entryTitle")}</div>
-                {edit && (
-                    <Tappable as="button" type="button" className={styles.spendDelete} onClick={onDelete}>
-                        {t("btnDelete")}
-                    </Tappable>
-                )}
-            </div>
+            <div className={styles.spendTitle}>{edit ? t(income ? "editIncomeTitle" : "editSpendTitle") : t("entryTitle")}</div>
+            {edit && (
+                <Tappable as="button" type="button" className={styles.spendDelete} onClick={onDelete}>
+                    {t("btnDelete")}
+                </Tappable>
+            )}
 
             {/* preventDefault — чтобы тап по переключателю не забирал фокус и клавиатура не закрывалась */}
             {!edit && (
@@ -185,6 +220,10 @@ export default function Spend({ open, inputRef, budgets, funds, period, initialS
                     aria-label={t("amountAria")}
                 />
             </div>
+
+            {many && !edit && !income && (
+                <Categories budgets={budgets} selected={budget?.id} onPick={setPicked} open={open} />
+            )}
 
             <input
                 className={styles.spendNote}

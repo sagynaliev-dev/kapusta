@@ -223,6 +223,18 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     height: 42px;
 }
 
+.spendIcon {
+    display: block;
+    width: 36px;
+    height: 36px;
+
+    img {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+}
+
 .budgetTitle {
     display: block;
     font-size: 17px;
@@ -770,21 +782,18 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    padding: calc(var(--kap-top) + 16px) 16px 20px;
+    position: relative;
+
+    /* 8 px под кнопками Telegram; без них (десктоп) — место под заголовок */
+    padding: max(calc(var(--kap-top) + 8px), 46px) 16px 20px;
     background: #f2f2f7;
     color: #000;
 }
 
-.spendHead {
-    position: relative;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 44px;
-}
-
+/* заголовок стоит в одном ряду с кнопками Telegram («Назад» и меню) — макет Figma 9163:1797 */
 .spendTitle {
     position: absolute;
+    top: max(calc(var(--kap-top) - 38px), 12px);
     left: 50%;
     transform: translateX(-50%);
     font-size: 17px;
@@ -792,11 +801,11 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     line-height: 22px;
 }
 
-/* «Удалить» в шапке записи из Истории */
+/* «Удалить» у записи из Истории — на месте переключателя: справа вверху кнопки Telegram */
 .spendDelete {
-    position: absolute;
-    right: 0;
-    height: 44px;
+    flex: none;
+    align-self: center;
+    height: 41px;
     border: 0;
     padding: 0 8px;
     background: none;
@@ -815,7 +824,6 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     align-self: center;
     width: 172px;
     height: 41px;
-    margin-top: 22px;
     padding: 3px;
     border-radius: 1000px;
     background: rgb(255 255 255 / 80%);
@@ -850,7 +858,7 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     transform: translateX(100%);
 }
 
-/* сумма начинается на 209 px от верха — как в макете */
+/* сумма с подсказкой — по центру между переключателем и нижним блоком */
 .spendAmountZone {
     position: relative;
     container-type: inline-size;
@@ -860,7 +868,6 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     align-items: center;
     justify-content: center;
     min-height: 0;
-    padding-top: 10px;
     text-align: center;
 }
 
@@ -912,7 +919,7 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
 .spendHint {
     max-width: 278px;
-    margin-top: 8px;
+    margin-top: 6px;
     color: rgba(60, 60, 67, 0.6);
     font-size: 15px;
     line-height: 20px;
@@ -933,7 +940,54 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     opacity: 0;
 }
 
+/* ряд категорий: листается до краёв экрана */
+.spendCategories {
+    display: flex;
+    flex: none;
+    gap: 8px;
+    position: relative;
+    margin: 0 -16px 12px;
+    padding: 0 16px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+
+    button {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 6px;
+        height: 40px;
+        padding: 0 14px;
+        border: 0;
+        border-radius: 1000px;
+        background: #fff;
+        color: #000;
+        font: inherit;
+        font-size: 15px;
+        font-weight: 500;
+        line-height: 20px;
+        white-space: nowrap;
+    }
+
+    button[aria-pressed="true"] {
+        background: #008bff;
+        color: #fff;
+    }
+
+    img {
+        width: 24px;
+        height: 24px;
+        margin-left: -4px;
+    }
+}
+
 .spendNote {
+    flex: none;
     height: 52px;
     border: 0;
     border-radius: 26px;

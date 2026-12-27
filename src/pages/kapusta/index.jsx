@@ -78,8 +78,6 @@ function KapustaApp() {
     // Песочница демо-состояний (?demo=1): живёт только в памяти, стор не трогает.
     const [sandbox, setSandbox] = useState(null)
     const [spendSource, setSpendSource] = useState(null)
-    // Категория по умолчанию: последняя, куда записывал.
-    const [lastBudget, setLastBudget] = useState(FREE_ID)
 
     const data = sandbox ? sandbox.data : store.data
     const funds = sandbox ? sandbox.funds : store.funds
@@ -110,7 +108,9 @@ function KapustaApp() {
         }
         spendInputRef.current?.focus({ preventScroll: true })
         setEditing(null)
-        setSpendSource(source ?? { type: "budget", id: lastBudget })
+        // «+» — категория последней траты этой половины; пока трат нет — «Свободно»
+        const last = data.spends.find((s) => s.source.type === "budget" && s.amount > 0)
+        setSpendSource(source ?? last?.source ?? { type: "budget", id: FREE_ID })
         setSpendScreen(true)
     }
 
@@ -132,7 +132,7 @@ function KapustaApp() {
         closeSpend()
         if (amount === Math.round(s.amount) && comment === (s.note ?? "")) return
         if (sandbox) {
-            const edited = { ...s, amount, note: comment, title: comment || s.title, covered: Math.min(s.covered ?? 0, Math.max(0, amount)) }
+            const edited = { ...s, amount, note: comment, covered: Math.min(s.covered ?? 0, Math.max(0, amount)) }
             sandboxShift(s, amount, data.spends.map((x) => (x.id === s.id ? edited : x)))
         } else {
             store.editTransaction(s.id, { amountKzt: amount, note: comment })
@@ -156,23 +156,17 @@ function KapustaApp() {
 
     const record = ({ amount, source, mode, comment, currency, rawAmount, rate }) => {
         const next = applySpend({ budgets: data.budgets, funds, amount, source, mode })
-        if (source.type === "budget") setLastBudget(source.id)
         handlers.spend.close()
         closeSpend()
 
         if (sandbox) {
             const prev = sandbox
-            const title =
-                comment ||
-                (source.type === "budget"
-                    ? data.budgets.find((b) => b.id === source.id).name
-                    : funds.find((f) => f.id === source.id).name)
             setSandbox({
                 data: {
                     ...data,
                     budgets: next.budgets,
                     spends: [
-                        { id: `n${Date.now()}`, title, source, amount, covered: next.covered ?? 0, day: "today" },
+                        { id: `n${Date.now()}`, note: comment, source, amount, covered: next.covered ?? 0, day: "today" },
                         ...data.spends,
                     ],
                 },
@@ -213,7 +207,7 @@ function KapustaApp() {
         let undo
         if (sandbox) {
             const prev = sandbox
-            const entry = { id: `n${Date.now()}`, title: comment || t("kindIncome"), source, amount: -amount, covered: 0, day: "today" }
+            const entry = { id: `n${Date.now()}`, note: comment, source, amount: -amount, covered: 0, day: "today" }
             setSandbox({ ...sandbox, data: { ...data, budgets: next.budgets, spends: [entry, ...data.spends] } })
             undo = () => setSandbox(prev)
         } else {

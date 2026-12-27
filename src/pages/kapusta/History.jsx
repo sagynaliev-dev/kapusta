@@ -4,6 +4,7 @@ import Text from "../../components/Text"
 import Cell from "../../components/Cells"
 import SectionList from "../../components/SectionList"
 
+import { iconOf } from "./icons"
 import { fmt } from "./money"
 import { t } from "./texts"
 
@@ -12,11 +13,19 @@ import * as styles from "./Kapusta.module.scss"
 const dayLabel = (day) =>
     day === "today" ? t("dayToday") : day === "yesterday" ? t("dayYesterday") : day
 
+// Место под иконку держим и без картинки, чтобы названия стояли в одну линию.
+function SpendIcon({ item }) {
+    const icon = iconOf(item)
+    return <span className={styles.spendIcon}>{icon && <img src={icon} alt="" />}</span>
+}
+
+SpendIcon.propTypes = { item: PropTypes.object }
+
 // Траты текущей половины по дням, новые сверху.
 export default function History({ data, funds, onSpend, onPrevious }) {
     const { spends, budgets, period } = data
-    const budgetName = Object.fromEntries(budgets.map((b) => [b.id, b.name]))
-    const fundName = Object.fromEntries(funds.map((f) => [f.id, f.name]))
+    const budgetById = Object.fromEntries(budgets.map((b) => [b.id, b]))
+    const fundById = Object.fromEntries(funds.map((f) => [f.id, f]))
 
     const days = []
     for (const s of spends) {
@@ -30,15 +39,15 @@ export default function History({ data, funds, onSpend, onPrevious }) {
     }
     const total = spends.reduce((sum, s) => sum + Math.max(0, s.amount), 0)
 
-    const describe = (s) => {
-        const base =
-            s.source.type === "budget"
-                ? budgetName[s.source.id]
-                : t("spendFromFund", { fund: fundName[s.source.id] })
-        return s.covered
-            ? `${base} · ${t("spendCovered", { amount: fmt(s.covered) }, { capitalize: false })}`
-            : base
+    // Макет Figma 9163:2174: сверху категория, под ней заметка. Без заметки второй строки нет.
+    const itemOf = (s) => (s.source.type === "fund" ? fundById : budgetById)[s.source.id]
+    const titleOf = (s) => {
+        if (s.amount < 0) return t("kindIncome")
+        const name = itemOf(s)?.name ?? ""
+        return s.source.type === "fund" ? t("spendFromFund", { fund: name }) : name
     }
+    const describe = (s) =>
+        [s.note, s.covered && t("spendCovered", { amount: fmt(s.covered) })].filter(Boolean).join(" · ") || undefined
 
     return (
         <div className={styles.screen}>
@@ -89,13 +98,14 @@ export default function History({ data, funds, onSpend, onPrevious }) {
                                 <Cell
                                     key={s.id}
                                     onClick={() => onSpend(s)}
+                                    start={<SpendIcon item={itemOf(s)} />}
                                     end={
                                         <Cell.End
                                             label={t(s.amount < 0 ? "incomeAmount" : "spendAmount", { amount: fmt(Math.abs(s.amount)) })}
                                         />
                                     }
                                 >
-                                    <Cell.Text title={s.title} description={describe(s)} />
+                                    <Cell.Text title={<span className={styles.budgetTitle}>{titleOf(s)}</span>} description={describe(s)} />
                                 </Cell>
                             ))}
                         </SectionList.Item>

@@ -4,6 +4,7 @@
 
 export const T = {
     sheetTitle: "Новая трата",
+    categoryAria: "Категория",
     entryTitle: "Новая запись",
     kindSpend: "Расход",
     kindIncome: "Доход",
@@ -35,6 +36,9 @@ export const T = {
     spendIdle: "Введи сумму — покажу, сколько останется до {payday}",
     spendLeft: "До {payday} останется {amount} ₸",
     spendShort: "До {payday} не хватит {amount} ₸",
+    // категорий несколько — говорим, в какой именно; название не склоняем, оно из таблицы
+    spendLeftIn: "{category}: останется {amount}\u00a0₸ до {payday}",
+    spendShortIn: "{category}: не хватит {amount}\u00a0₸",
     closeAria: "Закрыть",
     amountAria: "Сумма",
     toastOk: "Записал · {categoryLoc} осталось {amount} ₸",

@@ -44,15 +44,15 @@ const AHEAD_DEC = []
 // day: "today" | "yesterday" | дата строкой. source — как в листе траты.
 const b = (id) => ({ type: "budget", id })
 const SPENDS_DEC = [
-    { id: "s1", title: "Продукты", source: b("food"), amount: 8000, day: "today" },
-    { id: "s2", title: "Такси", source: b("small"), amount: 2000, day: "today" },
-    { id: "s3", title: "Кофе", source: b("small"), amount: 1000, day: "yesterday" },
-    { id: "s4", title: "Кино и ужин", source: b("fun"), amount: 12000, day: "yesterday" },
-    { id: "s5", title: "Аптека", source: b("home"), amount: 5000, day: "18 декабря" },
-    { id: "s7", title: "Продукты", source: b("food"), amount: 10000, day: "17 декабря" },
-    { id: "s8", title: "Сладости", source: b("small"), amount: 2000, day: "17 декабря" },
-    { id: "s9", title: "Одежда", source: b("free"), amount: 5000, day: "16 декабря" },
-    { id: "s10", title: "Боулинг", source: b("fun"), amount: 8000, day: "16 декабря" },
+    { id: "s1", note: "Продукты", source: b("food"), amount: 8000, day: "today" },
+    { id: "s2", note: "Такси", source: b("small"), amount: 2000, day: "today" },
+    { id: "s3", note: "Кофе", source: b("small"), amount: 1000, day: "yesterday" },
+    { id: "s4", note: "Кино и ужин", source: b("fun"), amount: 12000, day: "yesterday" },
+    { id: "s5", note: "Аптека", source: b("home"), amount: 5000, day: "18 декабря" },
+    { id: "s7", note: "Продукты", source: b("food"), amount: 10000, day: "17 декабря" },
+    { id: "s8", note: "Сладости", source: b("small"), amount: 2000, day: "17 декабря" },
+    { id: "s9", note: "Одежда", source: b("free"), amount: 5000, day: "16 декабря" },
+    { id: "s10", source: b("fun"), amount: 8000, day: "16 декабря" },
 ]
 
 const NOW_BUDGETS = [{ ...BUDGETS.find((x) => x.id === "free"), plan: 50000, left: 50000 }]

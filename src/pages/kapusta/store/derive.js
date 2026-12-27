@@ -89,15 +89,13 @@ export function deriveBudgets(state, until = "9999") {
 }
 
 // Траты половины для Истории, новые сверху.
-export function deriveSpends(state, funds, budgets) {
+export function deriveSpends(state, budgets) {
     const today = todayISO()
-    const name = Object.fromEntries([...budgets, ...funds].map((x) => [x.id, x.name]))
     return live(state)
         .filter((x) => x.date >= state.halfStart)
         .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt?.localeCompare(a.createdAt ?? "") || 0)
         .map((x) => ({
             id: x.id,
-            title: x.note || (x.amountKzt < 0 ? t("kindIncome") : name[x.fundId || x.budgetId]) || "",
             source: x.fundId ? { type: "fund", id: x.fundId } : { type: "budget", id: budgets.some((b) => b.id === x.budgetId) ? x.budgetId : FREE_ID },
             amount: x.amountKzt,
             covered: x.covered ?? 0,
@@ -183,7 +181,7 @@ export function derive(state) {
         data: {
             period,
             budgets,
-            spends: deriveSpends(state, funds, budgets),
+            spends: deriveSpends(state, budgets),
             ahead: feed[0].items
                 .filter((i) => i.type === "payment" && !state.payments.some((p) => p.id === i.id))
                 .map((i) => ({ id: i.id, title: i.title, date: i.date, amount: i.tenge, source: t("rowFromReserve", {}, { capitalize: false }) })),
