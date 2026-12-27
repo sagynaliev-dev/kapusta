@@ -54,8 +54,8 @@ const amountEm = (text) => {
     return Math.max(1, digits * 0.62 + (text.length - digits) * 0.3)
 }
 
-// Ряд категорий, листается вбок. Выбранную держим на виду: последняя в списке иначе прячется за краем.
-function Categories({ budgets, selected, onPick, open }) {
+// Ряд категорий или фондов, листается вбок. Выбранную держим на виду: последняя в списке иначе прячется за краем.
+function Categories({ items, label, selected, onPick, open }) {
     const rowRef = useRef(null)
     useEffect(() => {
         const row = rowRef.current
@@ -64,8 +64,8 @@ function Categories({ budgets, selected, onPick, open }) {
     }, [open, selected])
     return (
         // preventDefault на mousedown — чтобы тап не забирал фокус и клавиатура не закрывалась
-        <div ref={rowRef} className={styles.spendCategories} role="group" aria-label={t("categoryAria")} onMouseDown={(e) => e.preventDefault()}>
-            {budgets.map((b) => {
+        <div ref={rowRef} className={styles.spendCategories} role="group" aria-label={label} onMouseDown={(e) => e.preventDefault()}>
+            {items.map((b) => {
                 const icon = iconOf(b)
                 return (
                     <button key={b.id} type="button" aria-pressed={b.id === selected} onClick={() => onPick(b.id)}>
@@ -79,14 +79,16 @@ function Categories({ budgets, selected, onPick, open }) {
 }
 
 Categories.propTypes = {
-    budgets: PropTypes.array.isRequired,
+    items: PropTypes.array.isRequired,
+    label: PropTypes.string.isRequired,
     selected: PropTypes.string,
     onPick: PropTypes.func.isRequired,
     open: PropTypes.bool,
 }
 
 // Лист «Новая запись» по макетам Figma (9031:742, 9163:1797): сумма → категория → заметка → «Записать».
-// Валюты и оплаты из фонда здесь нет — полная версия лежит в SpendFull.jsx.
+// «Из фонда» (9176:2706) — тот же экран, но в ряду постоянные фонды; бюджет половины не трогаем.
+// Подушки здесь нет намеренно: она и валюта — в полной версии SpendFull.jsx (Казна → фонд).
 // Сразу выбрана категория из initialSource: по которой тапнули на Пульсе или последняя.
 // edit — запись из Истории: тот же экран, но меняем сумму и заметку. Удаление — свайпом в Истории.
 export default function Spend({ open, inputRef, budgets, funds, period, initialSource, edit, onRecord, onIncome, onSave }) {
@@ -94,6 +96,7 @@ export default function Spend({ open, inputRef, budgets, funds, period, initialS
     const [raw, setRaw] = useState("")
     const [comment, setComment] = useState("")
     const [picked, setPicked] = useState(null)
+    const [pickedFund, setPickedFund] = useState(null)
     const [focused, setFocused] = useState(false)
     const height = useVisibleHeight()
 
@@ -112,6 +115,7 @@ export default function Spend({ open, inputRef, budgets, funds, period, initialS
             setRaw("")
             setComment("")
             setPicked(null)
+            setPickedFund(null)
         }
     }, [open, inputRef, edit])
 
@@ -121,8 +125,14 @@ export default function Spend({ open, inputRef, budgets, funds, period, initialS
     const sourceId = income ? FREE_ID : (picked ?? (initialSource?.type === "budget" ? initialSource.id : FREE_ID))
     const budget = budgets.find((b) => b.id === sourceId) ?? budgets.find((b) => b.id === FREE_ID) ?? budgets[0]
     const signed = income ? -amount : amount
-    const fund = edit?.source.type === "fund" ? funds.find((f) => f.id === edit.source.id) : null
-    let left = (budget?.left ?? 0) - signed
+    const permanentFunds = funds.filter((f) => f.kind === "permanent")
+    const fromFund = !edit && kind === "fund"
+    const fund = fromFund
+        ? (permanentFunds.find((f) => f.id === pickedFund) ?? permanentFunds[0])
+        : edit?.source.type === "fund"
+          ? funds.find((f) => f.id === edit.source.id)
+          : null
+    let left = (fromFund ? (fund?.balance ?? 0) : (budget?.left ?? 0)) - signed
     if (edit) {
         const next = shiftSpend({ budgets, funds, spend: edit, amount: signed })
         left = fund
@@ -133,19 +143,38 @@ export default function Spend({ open, inputRef, budgets, funds, period, initialS
     const many = budgets.length > 1
     const category = (edit && !income ? budgets.find((b) => b.id === edit.source.id) : budget)?.name
 
+    // не хватает в фонде — недостающее берём из «Свободно», кнопка говорит об этом заранее
+    const topUp = fromFund && amount > 0 && left < 0
+
     const hint = !amount
-        ? t("spendIdle", { payday: period.payday })
-        : fund && left >= 0
-          ? t("hintFundOk", { fundLoc: fund.loc, amount: fmt(left) })
-          : fund
-            ? t("hintFundShort", { balance: fmt(left + amount), amount: fmt(-left) })
-            : left >= 0
-              ? t(many ? "spendLeftIn" : "spendLeft", { category, payday: period.payday, amount: fmt(left) })
-              : t(many ? "spendShortIn" : "spendShort", { category, payday: period.payday, amount: fmt(-left) })
+        ? t(fromFund ? "spendFundIdle" : "spendIdle", { payday: period.payday })
+        : fromFund
+          ? t(topUp ? "spendFundShort" : "spendFundLeft", {
+                fund: fund?.name,
+                amount: fmt(Math.abs(left)),
+            })
+          : fund && left >= 0
+            ? t("hintFundOk", { fundLoc: fund.loc, amount: fmt(left) })
+            : fund
+              ? t("hintFundShort", {
+                    balance: fmt(left + amount),
+                    amount: fmt(-left),
+                })
+              : left >= 0
+                ? t(many ? "spendLeftIn" : "spendLeft", {
+                      category,
+                      payday: period.payday,
+                      amount: fmt(left),
+                  })
+                : t(many ? "spendShortIn" : "spendShort", {
+                      category,
+                      payday: period.payday,
+                      amount: fmt(-left),
+                  })
 
     // Кнопка всегда выглядит активной, но без суммы ничего не делает.
     const submit = () => {
-        if (!amount || !budget) {
+        if (!amount || !budget || (fromFund && !fund)) {
             inputRef.current?.focus({ preventScroll: true })
             return
         }
@@ -159,8 +188,8 @@ export default function Spend({ open, inputRef, budgets, funds, period, initialS
         }
         onRecord({
             amount,
-            source: { type: "budget", id: budget.id },
-            mode: "plain",
+            source: fromFund ? { type: "fund", id: fund.id } : { type: "budget", id: budget.id },
+            mode: topUp ? "topupFree" : "plain",
             comment: comment.trim(),
             currency: "₸",
             rawAmount: amount,
@@ -168,17 +197,31 @@ export default function Spend({ open, inputRef, budgets, funds, period, initialS
         })
     }
 
+    const kinds = [
+        { id: "spend", label: t("kindSpend") },
+        ...(permanentFunds.length ? [{ id: "fund", label: t("kindFund") }] : []),
+        { id: "income", label: t("kindIncome") },
+    ]
+
     return (
         <div className={styles.spend} style={{ height }}>
             <div className={styles.spendTitle}>{edit ? t(income ? "editIncomeTitle" : "editSpendTitle") : t("entryTitle")}</div>
 
             {/* preventDefault — чтобы тап по переключателю не забирал фокус и клавиатура не закрывалась */}
             {!edit && (
-                <div className={styles.spendKind} onPointerDown={(e) => e.preventDefault()} onMouseDown={(e) => e.preventDefault()}>
-                    <span className={cx(styles.spendKindThumb, income && styles.spendKindThumbEnd)} aria-hidden />
-                    {["spend", "income"].map((id) => (
+                <div
+                    className={styles.spendKind}
+                    style={{
+                        "--kinds": kinds.length,
+                        "--kind": kinds.findIndex((k) => k.id === kind),
+                    }}
+                    onPointerDown={(e) => e.preventDefault()}
+                    onMouseDown={(e) => e.preventDefault()}
+                >
+                    <span className={styles.spendKindThumb} aria-hidden />
+                    {kinds.map(({ id, label }) => (
                         <button key={id} type="button" aria-pressed={kind === id} onClick={() => setKind(id)}>
-                            {t(id === "spend" ? "kindSpend" : "kindIncome")}
+                            {label}
                         </button>
                     ))}
                 </div>
@@ -201,7 +244,7 @@ export default function Spend({ open, inputRef, budgets, funds, period, initialS
                     {focused && <span className={styles.spendCaret} aria-hidden />}
                     <span className={styles.spendCurrency}>₸</span>
                 </div>
-                <div className={styles.spendHint}>{hint}</div>
+                <div className={cx(styles.spendHint, fromFund && amount > 0 && styles.spendHintWide)}>{hint}</div>
                 <input
                     ref={inputRef}
                     className={styles.spendInput}
@@ -216,9 +259,10 @@ export default function Spend({ open, inputRef, budgets, funds, period, initialS
                 />
             </div>
 
-            {many && !edit && !income && (
-                <Categories budgets={budgets} selected={budget?.id} onPick={setPicked} open={open} />
+            {many && !edit && kind === "spend" && (
+                <Categories items={budgets} label={t("categoryAria")} selected={budget?.id} onPick={setPicked} open={open} />
             )}
+            {fromFund && <Categories items={permanentFunds} label={t("fundAria")} selected={fund?.id} onPick={setPickedFund} open={open} />}
 
             <input
                 className={styles.spendNote}
@@ -229,7 +273,7 @@ export default function Spend({ open, inputRef, budgets, funds, period, initialS
             />
 
             <Tappable as="button" type="button" className={styles.spendSubmit} onClick={submit}>
-                {t(edit ? "btnSave" : "btnSubmit")}
+                {t(edit ? "btnSave" : topUp ? "btnTopUpFree" : "btnSubmit")}
             </Tappable>
         </div>
     )

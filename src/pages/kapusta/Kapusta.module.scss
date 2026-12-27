@@ -861,9 +861,9 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     position: relative;
     display: grid;
     flex: none;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(var(--kinds), 1fr);
     align-self: center;
-    width: 172px;
+    width: calc(var(--kinds) * 88px + 6px);
     height: 41px;
     padding: 3px;
     border-radius: 1000px;
@@ -888,15 +888,12 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     position: absolute;
     top: 3px;
     left: 3px;
-    width: 83px;
+    width: 88px;
     height: 35px;
     border-radius: 1000px;
     background: rgb(0 0 0 / 10%);
+    transform: translateX(calc(var(--kind) * 100%));
     transition: transform 0.25s ease;
-}
-
-.spendKindThumbEnd {
-    transform: translateX(100%);
 }
 
 /* сумма с подсказкой — по центру между переключателем и нижним блоком */
@@ -964,6 +961,10 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     color: rgba(60, 60, 67, 0.6);
     font-size: 15px;
     line-height: 20px;
+}
+
+.spendHintWide {
+    max-width: 100%;
 }
 
 /* невидимое поле поверх суммы ловит ввод, как в Wallet */
