@@ -140,9 +140,7 @@ function KapustaApp() {
         snackbar.show({ title: t("savedToast"), type: "success" })
     }
 
-    const deleteEntry = () => {
-        const s = editing
-        closeSpend()
+    const deleteEntry = (s) => {
         let undo
         if (sandbox) {
             const prev = sandbox
@@ -349,6 +347,7 @@ function KapustaApp() {
                     data={data}
                     funds={funds}
                     onSpend={openEdit}
+                    onDelete={deleteEntry}
                     onPrevious={notYet(t("previousHalves"))}
                 />
             )}
@@ -388,7 +387,6 @@ function KapustaApp() {
                     funds={funds}
                     edit={editing}
                     onSave={saveEdit}
-                    onDelete={deleteEntry}
                     period={data.period}
                     initialSource={spendSource}
                     onRecord={record}

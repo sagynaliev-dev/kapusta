@@ -235,6 +235,61 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     }
 }
 
+/* свайп влево по записи в Истории (SwipeRow): строка уезжает, под ней красная кнопка */
+.swipeRow {
+    --swipe-x: 0px;
+
+    position: relative;
+    flex: none;
+    overflow: hidden;
+
+    /* вертикаль отдаём прокрутке, горизонталь забираем себе */
+    touch-action: pan-y;
+    user-select: none;
+
+    /* красное под строкой только на время свайпа, иначе просвечивает по краю карточки */
+    &[data-shifted] {
+        background: #ff3b30;
+    }
+}
+
+.swipeContent {
+    position: relative;
+    z-index: 1;
+    background: var(--tg-theme-section-bg-color);
+    transform: translateX(var(--swipe-x));
+    transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Последняя строка карточки — без черты. SectionList возвращает её всему, за чем есть сосед (у нас — кнопка). */
+.swipeRow:last-child .swipeContent {
+    --last-cell-separator-height: 0px !important;
+}
+
+.swipeDragging .swipeContent {
+    transition: none;
+}
+
+.swipeDelete {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 88px;
+    padding: 0;
+    border: 0;
+    background: #ff3b30;
+    color: #fff;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    opacity: 0;
+
+    .swipeRow[data-shifted] & {
+        opacity: 1;
+    }
+}
+
 .budgetTitle {
     display: block;
     font-size: 17px;
@@ -798,20 +853,6 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     transform: translateX(-50%);
     font-size: 17px;
     font-weight: 600;
-    line-height: 22px;
-}
-
-/* «Удалить» у записи из Истории — на месте переключателя: справа вверху кнопки Telegram */
-.spendDelete {
-    flex: none;
-    align-self: center;
-    height: 41px;
-    border: 0;
-    padding: 0 8px;
-    background: none;
-    color: #ff3b30;
-    font: inherit;
-    font-size: 17px;
     line-height: 22px;
 }
 

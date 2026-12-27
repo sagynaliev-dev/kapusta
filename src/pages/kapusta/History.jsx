@@ -1,3 +1,4 @@
+import { useCallback, useState } from "react"
 import PropTypes from "prop-types"
 
 import Text from "../../components/Text"
@@ -5,6 +6,7 @@ import Cell from "../../components/Cells"
 import SectionList from "../../components/SectionList"
 
 import { iconOf } from "./icons"
+import SwipeRow from "./SwipeRow"
 import { fmt } from "./money"
 import { t } from "./texts"
 
@@ -22,7 +24,16 @@ function SpendIcon({ item }) {
 SpendIcon.propTypes = { item: PropTypes.object }
 
 // Траты текущей половины по дням, новые сверху.
-export default function History({ data, funds, onSpend, onPrevious }) {
+export default function History({ data, funds, onSpend, onDelete, onPrevious }) {
+    const [openId, setOpenId] = useState(null)
+    const closeSwipe = useCallback(() => setOpenId(null), [])
+    // Пока строка открыта, тап мимо кнопки «Удалить» только закрывает её, а не открывает запись.
+    const swallowTap = (e) => {
+        if (openId === null || e.target.closest("[data-swipe-open] > button")) return
+        e.preventDefault()
+        e.stopPropagation()
+        closeSwipe()
+    }
     const { spends, budgets, period } = data
     const budgetById = Object.fromEntries(budgets.map((b) => [b.id, b]))
     const fundById = Object.fromEntries(funds.map((f) => [f.id, f]))
@@ -50,7 +61,7 @@ export default function History({ data, funds, onSpend, onPrevious }) {
         [s.note, s.covered && t("spendCovered", { amount: fmt(s.covered) })].filter(Boolean).join(" · ") || undefined
 
     return (
-        <div className={styles.screen}>
+        <div className={styles.screen} onClickCapture={swallowTap}>
             <div className={styles.screenHead}>
                 <Text
                     apple={{ variant: "title1", weight: "bold" }}
@@ -95,18 +106,29 @@ export default function History({ data, funds, onSpend, onPrevious }) {
                             header={d.total ? `${dayLabel(d.day)} · ${t("dayTotal", { amount: fmt(d.total) })}` : dayLabel(d.day)}
                         >
                             {d.items.map((s) => (
-                                <Cell
+                                <SwipeRow
                                     key={s.id}
-                                    onClick={() => onSpend(s)}
-                                    start={<SpendIcon item={itemOf(s)} />}
-                                    end={
-                                        <Cell.End
-                                            label={t(s.amount < 0 ? "incomeAmount" : "spendAmount", { amount: fmt(Math.abs(s.amount)) })}
-                                        />
-                                    }
+                                    open={openId === s.id}
+                                    onOpenChange={(next) => setOpenId((id) => (next ? s.id : id === s.id ? null : id))}
+                                    onDelete={() => {
+                                        closeSwipe()
+                                        onDelete(s)
+                                    }}
+                                    label={t("btnDelete")}
+                                    ariaLabel={`${t("btnDelete")}: ${titleOf(s)}, ${fmt(Math.abs(s.amount))} ₸`}
                                 >
-                                    <Cell.Text title={<span className={styles.budgetTitle}>{titleOf(s)}</span>} description={describe(s)} />
-                                </Cell>
+                                    <Cell
+                                        onClick={() => onSpend(s)}
+                                        start={<SpendIcon item={itemOf(s)} />}
+                                        end={
+                                            <Cell.End
+                                                label={t(s.amount < 0 ? "incomeAmount" : "spendAmount", { amount: fmt(Math.abs(s.amount)) })}
+                                            />
+                                        }
+                                    >
+                                        <Cell.Text title={<span className={styles.budgetTitle}>{titleOf(s)}</span>} description={describe(s)} />
+                                    </Cell>
+                                </SwipeRow>
                             ))}
                         </SectionList.Item>
                     ))}
@@ -125,5 +147,6 @@ History.propTypes = {
     data: PropTypes.object.isRequired,
     funds: PropTypes.array.isRequired,
     onSpend: PropTypes.func,
+    onDelete: PropTypes.func,
     onPrevious: PropTypes.func,
 }

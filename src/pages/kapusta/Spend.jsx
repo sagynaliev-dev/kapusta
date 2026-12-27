@@ -88,8 +88,8 @@ Categories.propTypes = {
 // Лист «Новая запись» по макетам Figma (9031:742, 9163:1797): сумма → категория → заметка → «Записать».
 // Валюты и оплаты из фонда здесь нет — полная версия лежит в SpendFull.jsx.
 // Сразу выбрана категория из initialSource: по которой тапнули на Пульсе или последняя.
-// edit — запись из Истории: тот же экран, но меняем сумму и заметку или удаляем.
-export default function Spend({ open, inputRef, budgets, funds, period, initialSource, edit, onRecord, onIncome, onSave, onDelete }) {
+// edit — запись из Истории: тот же экран, но меняем сумму и заметку. Удаление — свайпом в Истории.
+export default function Spend({ open, inputRef, budgets, funds, period, initialSource, edit, onRecord, onIncome, onSave }) {
     const [kind, setKind] = useState("spend")
     const [raw, setRaw] = useState("")
     const [comment, setComment] = useState("")
@@ -171,11 +171,6 @@ export default function Spend({ open, inputRef, budgets, funds, period, initialS
     return (
         <div className={styles.spend} style={{ height }}>
             <div className={styles.spendTitle}>{edit ? t(income ? "editIncomeTitle" : "editSpendTitle") : t("entryTitle")}</div>
-            {edit && (
-                <Tappable as="button" type="button" className={styles.spendDelete} onClick={onDelete}>
-                    {t("btnDelete")}
-                </Tappable>
-            )}
 
             {/* preventDefault — чтобы тап по переключателю не забирал фокус и клавиатура не закрывалась */}
             {!edit && (
@@ -249,7 +244,6 @@ Spend.propTypes = {
     initialSource: PropTypes.object,
     edit: PropTypes.object,
     onSave: PropTypes.func.isRequired,
-    onDelete: PropTypes.func.isRequired,
     onRecord: PropTypes.func.isRequired,
     onIncome: PropTypes.func.isRequired,
 }
