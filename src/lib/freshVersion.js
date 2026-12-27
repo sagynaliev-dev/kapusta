@@ -1,30 +1,21 @@
-// Автообновление (22.12.2026): GitHub Pages разрешает кэшировать страницу 10 минут,
-// и Telegram после выкатки может открыть старую сборку. При запуске сверяем имя
-// входного бандла в свежем index.html с текущим; если сайт новее — перезагружаемся
-// на адрес с ?v=<сборка>, мимо кэша. Хэш адреса (данные Telegram, роут) сохраняем.
-const ENTRY = /assets\/index\.[\w-]+\.js/
-
+// Автообновление (22.12.2026, без перезагрузки с 27.12.2026): GitHub Pages разрешает кэшировать
+// страницу 10 минут, и после выкатки Telegram может открыть старую сборку. При запуске тихо
+// обновляем страницу в кэше: новая версия откроется в следующий раз, экран не мигает.
 export function ensureFreshVersion() {
     if (!import.meta.env.PROD) return
-    const current = [...document.scripts].map((s) => s.src.match(ENTRY)?.[0]).find(Boolean)
-    if (!current) return
 
-    const url = new URL(window.location.href)
-    url.hash = ""
-    url.searchParams.set("_", String(Date.now()))
+    fetch(window.location.href.split("#")[0], { cache: "no-cache" }).catch(
+        () => {}
+    )
 
-    fetch(url, { cache: "no-store" })
-        .then((r) => (r.ok ? r.text() : ""))
-        .then((html) => {
-            const latest = html.match(ENTRY)?.[0]
-            if (!latest || latest === current) return
-            // защита от петли: на одну сборку перезагружаемся один раз
-            const key = "kapusta:reloadedFor"
-            if (sessionStorage.getItem(key) === latest) return
-            sessionStorage.setItem(key, latest)
-            const next = new URL(window.location.href)
-            next.searchParams.set("v", latest.split(".")[1] ?? String(Date.now()))
-            window.location.replace(next.toString())
-        })
-        .catch(() => {})
+    // Старая страница просит файл, которого на сайте уже нет: без перезагрузки экран не откроется.
+    // ?v= уводит мимо кэша, хэш адреса (данные Telegram, роут) сохраняем.
+    window.addEventListener("vite:preloadError", (event) => {
+        const url = new URL(window.location.href)
+        // защита от петли: раз в минуту, не чаще
+        if (Date.now() - Number(url.searchParams.get("v")) < 60000) return
+        event.preventDefault()
+        url.searchParams.set("v", String(Date.now()))
+        window.location.replace(url.toString())
+    })
 }
