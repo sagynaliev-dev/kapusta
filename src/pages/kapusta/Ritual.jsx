@@ -17,7 +17,6 @@ import { t } from "./texts"
 import { totalPlan } from "./money"
 import { splitExtra, splitReserve, claudeSummary } from "./ritualData"
 import { fundShortfalls } from "./aheadData"
-import XmarkIcon from "./icons/Xmark.svg?react"
 
 import * as styles from "./Kapusta.module.scss"
 
@@ -43,7 +42,6 @@ export default function Ritual({
     funds,
     ctx,
     feed,
-    onClose,
     onNotYet,
     onFinish,
 }) {
@@ -111,20 +109,7 @@ export default function Ritual({
 
     return (
         <div className={styles.ritualScreen}>
-            <div className={styles.ritualHead}>
-                <div className={styles.spendTitle}>
-                    {t("ritualScreenTitle")}
-                </div>
-                <Tappable
-                    as="button"
-                    type="button"
-                    className={styles.ritualClose}
-                    aria-label={t("closeAria")}
-                    onClick={onClose}
-                >
-                    <XmarkIcon />
-                </Tappable>
-            </div>
+            <div className={styles.spendTitle}>{t("ritualScreenTitle")}</div>
             <div
                 className={styles.ritualProgress}
                 role="img"
@@ -226,7 +211,6 @@ Ritual.propTypes = {
     funds: PropTypes.array.isRequired,
     ctx: PropTypes.object.isRequired,
     feed: PropTypes.array.isRequired,
-    onClose: PropTypes.func.isRequired,
     onNotYet: PropTypes.func.isRequired,
     onFinish: PropTypes.func.isRequired,
 }

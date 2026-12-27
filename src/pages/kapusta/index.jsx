@@ -430,7 +430,6 @@ function KapustaApp() {
                     funds={funds}
                     ctx={store.ritual}
                     feed={store.feed}
-                    onClose={closeRitual}
                     onNotYet={() => {
                         closeRitual()
                         snackbar.show({ title: t("ritualDelayedToast") })

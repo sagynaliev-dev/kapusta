@@ -39,7 +39,6 @@ export const T = {
     // категорий несколько — говорим, в какой именно; название не склоняем, оно из таблицы
     spendLeftIn: "{category}: останется {amount}\u00a0₸ до {payday}",
     spendShortIn: "{category}: не хватит {amount}\u00a0₸",
-    closeAria: "Закрыть",
     amountAria: "Сумма",
     toastOk: "Записал · {categoryLoc} осталось {amount} ₸",
     toastCovered: "Записал · {amount} ₸ взял из Свободно",

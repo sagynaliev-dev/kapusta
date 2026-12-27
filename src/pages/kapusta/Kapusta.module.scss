@@ -1069,34 +1069,11 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 .ritualScreen {
     display: flex;
     flex-direction: column;
+    position: relative;
     height: 100%;
-    padding-top: calc(var(--kap-top) + 16px);
-    color: #000;
-}
 
-.ritualHead {
-    position: relative;
-    display: flex;
-    flex: none;
-    justify-content: flex-end;
-    align-items: center;
-    height: 44px;
-    padding: 0 16px;
-}
-
-.ritualClose {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    width: 44px;
-    height: 44px;
-    border: 0;
-    border-radius: 50%;
-    padding: 0;
-    background: rgb(255 255 255 / 65%);
-    box-shadow: 0 8px 40px rgb(0 0 0 / 12%);
+    /* заголовок (.spendTitle) — в ряду с кнопками Telegram, под ним прогресс; макет Figma 9063:8725 */
+    padding-top: max(calc(var(--kap-top) + 21px), 50px);
     color: #000;
 }
 
@@ -1104,7 +1081,7 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     display: flex;
     flex: none;
     gap: 4px;
-    padding: 26px 16px 20px;
+    padding: 0 16px 23px;
 
     > span {
         flex: 1;
@@ -1153,7 +1130,7 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
 .ritualCenter {
     position: absolute;
-    top: 50%;
+    top: calc(50% - 16px);
     right: 16px;
     left: 16px;
     transform: translateY(-50%);
