@@ -2,7 +2,7 @@
 import { FREE_ID, budgetView } from "../data"
 import { paymentTenge } from "../settingsData"
 import { t } from "../texts"
-import { label, nextPayday, diffDays, todayISO, dayLabel, parseISO, toISO, dim } from "./dates"
+import { label, nextPayday, paydayOf, isEarly, diffDays, todayISO, dayLabel, parseISO, toISO, dim } from "./dates"
 
 const live = (state) => state.transactions.filter((x) => !x.deleted)
 
@@ -119,7 +119,7 @@ export function deriveFeed(state, funds, today = todayISO()) {
     let start = halfStart
     for (let i = 0; i < 4; i++) {
         const end = nextPayday(start)
-        const s = parseISO(start)
+        const s = parseISO(paydayOf(start))
         const first = s.getDate() < 15
         const items = []
         if (i > 0) {
@@ -173,6 +173,9 @@ export function derive(state) {
     const next = feed[1]
     const incomeItem = next.items.find((i) => i.type === "income")
     const settings = state.settings
+    // Деньги пришли раньше срока — новая половина начинается сегодня, а не в день выплаты.
+    const early = today < period.endISO && nextPayday(state.halfStart) === paydayOf(today) && isEarly(today)
+    const newStart = early ? today : period.endISO
     return {
         period,
         funds,
@@ -184,16 +187,18 @@ export function derive(state) {
             ahead: feed[0].items
                 .filter((i) => i.type === "payment" && !state.payments.some((p) => p.id === i.id))
                 .map((i) => ({ id: i.id, title: i.title, date: i.date, amount: i.tenge, source: t("rowFromReserve", {}, { capitalize: false }) })),
-            ritual: today >= period.endISO,
+            ritual: early || today >= period.endISO,
+            ritualEarly: early,
         },
         ritual: {
+            start: newStart,
             budgets: planBudgets(settings),
             expectedIncome: incomeItem?.amount ?? settings.income[0]?.amount ?? 0,
             nextPayday: next.to,
             nextItems: next.items,
             prev: { from: period.start, to: period.payday, spent: new Proxy(spendTotals, { get: (o, k) => o[k] ?? 0 }) },
-            // Записи со дня выплаты относятся уже к новой половине: здесь их не вычитаем, иначе посчитаются дважды.
-            leftover: Math.max(0, deriveBudgets(state, period.endISO).reduce((s, b) => s + b.left, 0)),
+            // Записи с начала новой половины считаются уже в ней: здесь их не вычитаем, иначе посчитаются дважды.
+            leftover: Math.max(0, deriveBudgets(state, newStart).reduce((s, b) => s + b.left, 0)),
         },
     }
 }

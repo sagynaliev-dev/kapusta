@@ -15,12 +15,22 @@ export const label = (iso) => {
 export const diffDays = (a, b) => Math.round((parseISO(b) - parseISO(a)) / 86400000)
 export const dim = (y, m) => new Date(y, m + 1, 0).getDate()
 
-// Следующая выплата: после 15-го — 1-е следующего месяца, иначе 15-е этого.
-export function nextPayday(iso) {
+// Ближайшее 1-е или 15-е после даты.
+function payday(iso) {
     const d = parseISO(iso)
     if (d.getDate() < 15) return toISO(new Date(d.getFullYear(), d.getMonth(), 15, 12))
     return toISO(new Date(d.getFullYear(), d.getMonth() + 1, 1, 12))
 }
+
+// Зарплата может прийти раньше срока (праздники, выходные): за столько дней уже можно начать новую половину.
+const EARLY_DAYS = 5
+export const isEarly = (iso) => diffDays(iso, payday(iso)) <= EARLY_DAYS
+
+// К какой выплате относится половина: начатая раньше срока относится к этой же выплате.
+export const paydayOf = (halfStart) => (isEarly(halfStart) ? payday(halfStart) : halfStart)
+
+// Следующая выплата после начала половины.
+export const nextPayday = (halfStart) => payday(paydayOf(halfStart))
 
 export const dayLabel = (iso, today = todayISO()) => {
     const diff = diffDays(iso, today)

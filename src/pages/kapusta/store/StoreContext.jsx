@@ -248,10 +248,10 @@ export function StoreProvider({ children }) {
             },
             completeRitual({ income, toReserve, toSavings, leftoverChoice, contributions, summary }) {
                 const s = stateRef.current
-                const { period, ritual } = derive(s)
+                const { ritual } = derive(s)
                 const id = uid("r")
                 const date = todayISO()
-                const halfStart = period.endISO
+                const halfStart = ritual.start
                 const cardBalanceStart = ritual.budgets.reduce((sum, b) => sum + b.plan, 0)
                 const moves = contributions
                     .filter((c) => c.amountKzt > 0)
