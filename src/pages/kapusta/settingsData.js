@@ -16,7 +16,7 @@ export const initialSettings = () => ({
         { id: "pay1", title: "Гараж", day: 15, amount: 150000, currency: "₸", icon: "rent" },
         { id: "pay2", title: "Платёж в сомах", day: 1, amount: 5000, currency: "сом", icon: "card" },
         { id: "pay3", title: "Электричество", day: 15, amount: 20000, currency: "₸", icon: "utilities" },
-        { id: "pay4", title: "Подписки", day: 15, amount: 10000, currency: "₸" },
+        { id: "pay4", title: "Подписки", day: 15, amount: 10000, currency: "₸", icon: "subscription" },
     ],
     // Взнос в месяц = два взноса с выплат.
     funds: initialFunds().map((f) => ({ id: f.id, name: f.name, amount: f.contribution * 2 })),
