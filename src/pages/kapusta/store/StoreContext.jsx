@@ -4,7 +4,7 @@ import PropTypes from "prop-types"
 import { initialState } from "./initial"
 import { normalizeFund, normalizeDebt } from "../fundsData"
 import { emptySettings } from "../settingsData"
-import { derive } from "./derive"
+import { closedBy, derive } from "./derive"
 import { apiEnabled, enqueue, dequeue, flush, getQueue, getState, pinExpired, setPinListener } from "./api"
 import { todayISO, uid } from "./dates"
 import { exportJson, exportCsv } from "./exportData"
@@ -59,6 +59,7 @@ function merge(state, server) {
         settings: hasSettings && !getQueue().some((x) => x.action === "saveSettings") ? { ...emptySettings(), ...server.settings } : state.settings,
         halfStart: ritualPending ? state.halfStart : halfStart,
         cardBalanceStart: ritualPending ? state.cardBalanceStart : server.cardBalanceStart != null ? num(server.cardBalanceStart) : state.cardBalanceStart,
+        closed: ritualPending ? state.closed : (server.ritualsLast?.summary?.closed ?? []),
         bootstrap: server.ritualsLast ? false : state.bootstrap,
         transactions: [...keep, ...serverTx],
         fundMoves: moves,
@@ -98,6 +99,7 @@ function reducer(state, a) {
                 ...state,
                 fundMoves: [...state.fundMoves, ...a.moves],
                 halfStart: a.halfStart,
+                closed: a.closed,
                 cardBalanceStart: a.cardBalanceStart,
                 reserveIn: (state.reserveIn ?? 0) + a.toReserve,
                 bootstrap: false,
@@ -253,11 +255,12 @@ export function StoreProvider({ children }) {
                 const id = uid("r")
                 const date = todayISO()
                 const halfStart = ritual.start
+                const closed = closedBy(s, halfStart)
                 const cardBalanceStart = ritual.budgets.reduce((sum, b) => sum + b.plan, 0)
                 const moves = contributions
                     .filter((c) => c.amountKzt > 0)
                     .map((c) => ({ id: uid("m"), date: halfStart, fundId: c.fundId, amountKzt: c.amountKzt, type: "contribution", note: "", ritualId: id, local: true }))
-                dispatch({ type: "ritual", moves, halfStart, cardBalanceStart, toReserve })
+                dispatch({ type: "ritual", moves, halfStart, closed, cardBalanceStart, toReserve })
                 send("completeRitual", {
                     id,
                     date,
@@ -268,7 +271,7 @@ export function StoreProvider({ children }) {
                     contributions,
                     halfStart,
                     cardBalanceStart,
-                    summary: summary ?? {},
+                    summary: { ...summary, closed },
                 })
             },
             exportJson: () => exportJson(stateRef.current),

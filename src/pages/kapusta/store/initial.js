@@ -19,6 +19,7 @@ export const initialState = () => ({
     payments: [], // отметки: { id, date, paymentId, title, amount, currency, rate, amountKzt, paidAt }
     events: [], // { id, date, title, fundId, budgetKzt, note, done }
     covers: [], // «взять из Свободно» по Пульсу: { id, date, budgetId, amount }
+    closed: [], // id записей, закрытых последним Ритуалом: дата новая, но учтены в прошлой половине
     paydays: [], // реальные даты выплат из листа «Выплаты»: { due, date }
     halfStart: currentHalfStart(),
     cardBalanceStart: apiEnabled ? 0 : 250000,

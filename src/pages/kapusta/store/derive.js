@@ -6,6 +6,16 @@ import { label, halfOf, diffDays, todayISO, dayLabel, parseISO, toISO, dim } fro
 
 const live = (state) => state.transactions.filter((x) => !x.deleted)
 
+// Записи текущей половины. Ритуал закрывает всё, что записано до него, даже если дата уже новая:
+// эти траты учтены в остатке прошлой половины, второй раз не считаем.
+const inHalf = (state) => {
+    const closed = new Set(state.closed)
+    return (x) => x.date >= state.halfStart && !closed.has(x.id)
+}
+
+// Что закроет Ритуал, начатый сейчас: записи и покрытия с датой новой половины.
+export const closedBy = (state, start) => [...live(state), ...state.covers].filter((x) => x.date >= start).map((x) => x.id)
+
 export function periodOf(halfStart, paydays, today = todayISO()) {
     const end = halfOf(halfStart, paydays).next
     return {
@@ -55,16 +65,17 @@ const planList = (settings) => {
     return list
 }
 
-// Бюджеты текущей половины с остатками. until — не считать записи с этой даты.
-export function deriveBudgets(state, until = "9999") {
-    const { settings, halfStart, bootstrap } = state
+// Бюджеты текущей половины с остатками.
+export function deriveBudgets(state) {
+    const { settings, bootstrap } = state
+    const current = inHalf(state)
     const all = planList(settings)
     const plans = bootstrap ? [{ ...all.find((b) => b.id === FREE_ID), plan: state.cardBalanceStart }] : all
     const budgets = plans.map((b) => ({ ...b, left: b.plan }))
     const by = Object.fromEntries(budgets.map((b) => [b.id, b]))
     const free = by[FREE_ID]
     for (const x of live(state)) {
-        if (x.date < halfStart || x.date >= until) continue
+        if (!current(x)) continue
         // доход — запись с минусовой суммой: пополняет «Свободно» вместе с лимитом
         if (x.amountKzt < 0) {
             free.plan -= x.amountKzt
@@ -81,7 +92,7 @@ export function deriveBudgets(state, until = "9999") {
         }
     }
     for (const c of state.covers) {
-        if (c.date < halfStart || c.date >= until || !by[c.budgetId]) continue
+        if (!current(c) || !by[c.budgetId]) continue
         by[c.budgetId].left += c.amount
         free.left -= c.amount
     }
@@ -92,7 +103,7 @@ export function deriveBudgets(state, until = "9999") {
 export function deriveSpends(state, budgets) {
     const today = todayISO()
     return live(state)
-        .filter((x) => x.date >= state.halfStart)
+        .filter(inHalf(state))
         .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt?.localeCompare(a.createdAt ?? "") || 0)
         .map((x) => ({
             id: x.id,
@@ -164,8 +175,9 @@ export function derive(state) {
     const budgets = deriveBudgets(state)
     const feed = deriveFeed(state, funds, today)
     const spendTotals = {}
+    const current = inHalf(state)
     for (const x of live(state)) {
-        if (x.date < state.halfStart || x.fundId || x.amountKzt < 0) continue
+        if (!current(x) || x.fundId || x.amountKzt < 0) continue
         const id = budgets.some((b) => b.id === x.budgetId) ? x.budgetId : FREE_ID
         spendTotals[id] = (spendTotals[id] ?? 0) + x.amountKzt
     }
@@ -192,8 +204,8 @@ export function derive(state) {
             nextPayday: next.to,
             nextItems: next.items,
             prev: { from: period.start, to: period.payday, spent: new Proxy(spendTotals, { get: (o, k) => o[k] ?? 0 }) },
-            // Записи с начала новой половины считаются уже в ней: здесь их не вычитаем, иначе посчитаются дважды.
-            leftover: Math.max(0, deriveBudgets(state, period.endISO).reduce((s, b) => s + b.left, 0)),
+            // Остаток на момент Ритуала — тот же, что на Пульсе.
+            leftover: Math.max(0, budgets.reduce((s, b) => s + b.left, 0)),
         },
     }
 }
