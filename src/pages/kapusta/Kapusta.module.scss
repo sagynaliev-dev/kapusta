@@ -305,6 +305,13 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     line-height: 18px;
 }
 
+// Подпись ячейки обрезается до одной строки. В Safari это прячет ссылку под минусом
+// (Chrome показывает) — у лимитов обрезку снимаем целиком.
+:global(div):has(> div > .budgetLine) {
+    display: block;
+    overflow: visible;
+}
+
 /* От шапки до карточки «Лимиты» 58 px, как в макете */
 .hero + * {
     margin-top: 16px;
