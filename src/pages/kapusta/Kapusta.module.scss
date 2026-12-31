@@ -481,6 +481,12 @@ $ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     }
 }
 
+/* Короткий список в шторке: серый фон до самого низа */
+.coverList {
+    min-height: calc(65dvh - 70px); // шторка не ниже 65dvh, 70 — её шапка
+    background: var(--tg-theme-secondary-bg-color);
+}
+
 /* Лист траты */
 .sheet {
     padding-bottom: calc(16px + env(safe-area-inset-bottom));

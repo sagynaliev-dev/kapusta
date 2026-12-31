@@ -26,6 +26,7 @@ import Ritual from "./Ritual"
 import SlideScreen from "./SlideScreen"
 import Spend from "./Spend"
 import SpendFull from "./SpendFull"
+import CoverSheet from "./CoverSheet"
 import DemoStates from "./DemoStates"
 import Settings from "./Settings"
 import { PRESETS, FREE_ID, initialFunds, initialDreams } from "./data"
@@ -33,6 +34,7 @@ import Text from "../../components/Text"
 import { RegularButton } from "../../components/Button"
 import { StoreProvider, useStore } from "./store/StoreContext"
 import { applySpend, applyIncome, shiftSpend } from "./spendHint"
+import { moveLimit } from "./cover"
 import { fmt } from "./money"
 import { t } from "./texts"
 
@@ -66,7 +68,7 @@ export default function Kapusta() {
 function KapustaApp() {
     const snackbar = useSnackbar()
     const store = useStore()
-    const { modals, handlers } = useModal({ spend: false, demo: false, fund: false, settings: false })
+    const { modals, handlers } = useModal({ spend: false, cover: false, demo: false, fund: false, settings: false })
     const [ritualStep, setRitualStep] = useState(0)
     const [ritualScreen, setRitualScreen] = useState(false)
     const closeRitual = () => setRitualScreen(false)
@@ -220,24 +222,29 @@ function KapustaApp() {
         })
     }
 
-    const coverFromFree = (budget) => {
-        const deficit = -budget.left
+    // Минус лимита закрываем из любого другого, где остались деньги.
+    const [coverId, setCoverId] = useState(null)
+    const coverBudget = data.budgets.find((b) => b.id === coverId)
+    const openCover = (budget) => {
+        setCoverId(budget.id)
+        handlers.cover.open()
+    }
+    const coverFrom = (to, from, amount) => {
+        handlers.cover.close()
+        let undo
         if (sandbox) {
-            setSandbox({
-                ...sandbox,
-                data: {
-                    ...data,
-                    budgets: data.budgets.map((b) => {
-                        if (b.id === budget.id) return { ...b, left: 0 }
-                        if (b.id === FREE_ID) return { ...b, left: b.left - deficit }
-                        return b
-                    }),
-                },
-            })
+            const prev = sandbox
+            setSandbox({ ...sandbox, data: { ...data, budgets: moveLimit(data.budgets, { fromId: from.id, toId: to.id, amount }) } })
+            undo = () => setSandbox(prev)
         } else {
-            store.addCover(budget.id, deficit)
+            undo = store.addCover({ budgetId: to.id, fromId: from.id, amount })
         }
-        snackbar.show({ title: t("coverToast", { amount: fmt(deficit) }) })
+        snackbar.show({
+            title: t("coverToast", { amount: fmt(amount), from: from.name, to: to.name }),
+            type: "success",
+            duration: 5000,
+            action: { label: t("toastUndo"), onClick: undo },
+        })
     }
 
     const finishRitual = ({ extra, leftover, target, income, toReserve, toSavings }) => {
@@ -321,7 +328,7 @@ function KapustaApp() {
                     onBudget={(b) => openSpend({ type: "budget", id: b.id })}
                     onRitual={() => setRitualScreen(true)}
                     ritualStep={ritualStep}
-                    onCover={coverFromFree}
+                    onCover={openCover}
                     headerStart={
                         DEMO && (
                             <Tappable as="button" type="button" className={styles.glassButton} onClick={handlers.demo.open}>
@@ -406,6 +413,12 @@ function KapustaApp() {
                         onClose={handlers.spend.close}
                         onRecord={record}
                     />
+                )}
+            </ModalView>
+
+            <ModalView isOpen={modals.cover} onClose={handlers.cover.close}>
+                {modals.cover && coverBudget && (
+                    <CoverSheet budget={coverBudget} budgets={data.budgets} onPick={(from, amount) => coverFrom(coverBudget, from, amount)} onClose={handlers.cover.close} />
                 )}
             </ModalView>
 

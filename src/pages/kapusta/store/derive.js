@@ -92,9 +92,11 @@ export function deriveBudgets(state) {
         }
     }
     for (const c of state.covers) {
-        if (!current(c) || !by[c.budgetId]) continue
+        // у старых записей fromId нет: тогда брали только из «Свободно»
+        const from = by[c.fromId ?? FREE_ID]
+        if (!current(c) || !by[c.budgetId] || !from) continue
         by[c.budgetId].left += c.amount
-        free.left -= c.amount
+        from.left -= c.amount
     }
     return budgets
 }

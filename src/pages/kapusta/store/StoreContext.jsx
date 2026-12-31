@@ -90,6 +90,8 @@ function reducer(state, a) {
             return { ...state, settings: a.settings }
         case "cover":
             return { ...state, covers: [...state.covers, a.cover] }
+        case "uncover":
+            return { ...state, covers: state.covers.filter((c) => c.id !== a.id) }
         case "paid":
             return { ...state, payments: [...state.payments.filter((p) => p.id !== a.mark.id), a.mark] }
         case "unpaid":
@@ -226,8 +228,11 @@ export function StoreProvider({ children }) {
                 dispatch({ type: "settings", settings })
                 send("saveSettings", { settings })
             },
-            addCover(budgetId, amount) {
-                dispatch({ type: "cover", cover: { id: uid("c"), date: todayISO(), budgetId, amount } })
+            // Возвращает функцию отмены.
+            addCover({ budgetId, fromId, amount }) {
+                const id = uid("c")
+                dispatch({ type: "cover", cover: { id, date: todayISO(), budgetId, fromId, amount } })
+                return () => dispatch({ type: "uncover", id })
             },
             markPaid(item) {
                 const mark = {

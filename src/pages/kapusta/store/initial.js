@@ -18,7 +18,7 @@ export const initialState = () => ({
     fundMoves: [], // { id, date, fundId, amountKzt, type, note, ritualId, local }
     payments: [], // отметки: { id, date, paymentId, title, amount, currency, rate, amountKzt, paidAt }
     events: [], // { id, date, title, fundId, budgetKzt, note, done }
-    covers: [], // «взять из Свободно» по Пульсу: { id, date, budgetId, amount }
+    covers: [], // перелив между лимитами: { id, date, budgetId (куда), fromId (откуда), amount }
     closed: [], // id записей, закрытых последним Ритуалом: дата новая, но учтены в прошлой половине
     paydays: [], // реальные даты выплат из листа «Выплаты»: { due, date }
     halfStart: currentHalfStart(),

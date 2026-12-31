@@ -8,7 +8,7 @@ import SectionList from "../../components/SectionList"
 import Richbox from "../../components/Richbox"
 import PulseHero from "./PulseHero"
 import { fmt } from "./money"
-import { FREE_ID } from "./data"
+import { coverOptions } from "./cover"
 import { t } from "./texts"
 
 import { iconOf } from "./icons"
@@ -73,7 +73,7 @@ export default function Pulse({ data, onBudget, onRitual, onCover, ritualStep = 
                                                     plan: fmt(b.plan),
                                                 })}
                                             </span>
-                                            {minus && b.id !== FREE_ID && (
+                                            {coverOptions(budgets, b.id).length > 0 && (
                                                 <span
                                                     className={styles.link}
                                                     onClick={(e) => {
